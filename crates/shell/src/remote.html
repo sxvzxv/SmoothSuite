@@ -1,0 +1,339 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Smooth Remote</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#ffffff15;--card:#191a1e;--muted:#acafb8;--ink:#f6f7fa;--blue:#adcaff;--green:#88e6be}
+body{margin:auto;background:radial-gradient(ellipse at 50% 0,#191d26,transparent 65%),#0c0d10;min-height:100vh;color:var(--ink);font:15px/1.5 "Segoe UI Variable",system-ui,sans-serif;width:min(960px,94%);padding:26px 0 48px}
+[hidden],:empty:is(#qr,#code,#info,#received){display:none!important}
+header,section,#bar,label,summary,h1,h2,button,#status{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}
+h1,h2,p{margin:0}h1{font-size:19px;font-weight:630;letter-spacing:-.6px}h2{font-size:17px;font-weight:600;letter-spacing:-.35px}
+.logo{width:30px;height:30px;color:var(--blue)}
+.icon{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h2 .icon,summary .icon{color:var(--blue)}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:11px;min-width:0;max-width:100%;background:#292b31;padding:10px 14px}
+button,select,summary,label{cursor:pointer;touch-action:manipulation}
+button{justify-content:center;min-height:43px;font-size:14px;font-weight:550;transition:background .14s,transform .14s}
+button:hover:enabled,select:hover:enabled{background:#353942}button:active:enabled{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button:disabled,select:disabled{opacity:.52;cursor:default}
+#end{background:#ff88880a;color:#ffb3b3;border-color:#ffbaba25;font-size:13px;min-height:36px;padding:7px 13px}
+#end:hover{background:#542d33}
+#status{color:#d1d4dc;font-size:14px;font-weight:500;margin:0 0 17px 5px}
+#status:before{content:"";width:8px;height:8px;border-radius:100%;background:#f4c277;box-shadow:0 0 0 4px #f4c27712}
+.connected #status:before{background:var(--green);box-shadow:0 0 0 4px #88e6be15}
+#layout{display:grid;gap:18px;grid-template-columns:1fr 1.18fr}
+#pair,#host,details,.ended main{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 12px 38px #0002}
+#pair{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:16px;background:linear-gradient(155deg,#20242d,#17181d)}
+#pair h2{font-size:23px;letter-spacing:-.8px}
+#pair p{max-width:320px}
+#qr svg{display:block;border-radius:15px;width:min(238px,65vw);height:auto}
+#code{font:600 clamp(17px,2vw,21px)/1.4 ui-monospace,Consolas,monospace;color:var(--blue);background:#11141b;border:1px solid #adcaff29;padding:14px 16px;border-radius:12px;white-space:pre}
+p,small,.field{font-size:13px;color:var(--muted)}
+#host{display:grid;gap:14px}#host h2{margin-bottom:4px}
+.field{display:grid;gap:6px;font-weight:500}
+select{width:100%;font-size:14px;color:var(--ink);padding:11px}
+label{justify-content:space-between;font-weight:500;padding:5px 0}
+#control{appearance:none;border-radius:30px;background:#474953;padding:3px;margin:0;width:42px;flex:none;cursor:pointer}
+#control:before{content:"";display:block;width:18px;height:18px;background:white;border-radius:50%;transition:transform .15s}
+#control:checked{background:var(--blue)}#control:checked:before{transform:translateX(16px);background:#122039}#control:disabled{opacity:.5}
+#share,#type{background:var(--blue);color:#101927}#share:hover:enabled,#type:hover{background:#c5dbff}#share{margin-top:5px;min-height:47px}
+kbd{background:#ffffff0a;border:1px solid var(--line);padding:2px 6px;border-radius:5px;color:white}
+#stopnote{text-align:center}
+.connected #layout,.mobile #layout{display:block}
+.connected #pair,.mobile:not(.connected) #phone,.connected #share,.connected .quality{display:none}
+.connected #host,.connected:not(.mobile) details,.mobile #pair{max-width:540px;margin-inline:auto}
+#stage{position:relative;overflow:hidden;background:#060709;border-radius:19px;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line),0 12px 45px #0004}
+#screen{display:block;width:100%;max-height:68vh;object-fit:contain;min-height:0;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+#glass{position:relative;min-height:0;flex:1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#glass{touch-action:none;overflow:hidden}
+.enabled #glass{cursor:crosshair}
+#fit{position:absolute;right:10px;top:10px;z-index:1;min-height:36px;background:#101318ef;color:#fff}
+#screen{transform-origin:0 0}
+#marker{pointer-events:none;position:absolute;width:22px;height:22px;border:2px solid #acffda;background:#92ffd33b;box-shadow:0 0 0 1px #0008;border-radius:50%;transform:translate(-50%,-50%)}
+#bar{padding:9px;overflow:auto;background:#1c1e23}
+#bar button{flex:none;gap:7px;padding:9px 12px}#full{margin-left:auto;color:var(--blue)}
+#hint{display:block;margin:16px 8px;text-align:center}
+#stage.wide,#stage:fullscreen{position:fixed;inset:0;z-index:10;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wide #screen,#stage:fullscreen #screen{height:100%;max-height:none;position:absolute;inset:0}
+section{flex-wrap:wrap;margin-top:12px}section>*{flex:auto}
+#keys{margin:0;padding:7px;background:#1c1e23}#keys button{flex:none}
+#words{flex:1;min-width:76px;width:88px}
+#pad{touch-action:none;user-select:none;text-align:center;padding:56px 0;background:radial-gradient(#ffffff18 1px,transparent 1px) 0 0/14px 14px,#23252b;border:1px solid var(--line);border-radius:14px;margin:14px 0;color:#ddd}
+details{margin-top:12px;padding:16px 20px;border-radius:16px}summary{list-style:none;font-weight:550;min-height:25px}summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 3px auto}details[open] summary:after{transform:rotate(225deg)}
+#received{overflow-wrap:anywhere}#info{margin-top:10px}#file{font-size:13px}
+.ended #end{display:none}.ended main{text-align:center}
+@media(max-width:740px){#layout{grid-template-columns:1fr}body{padding-top:15px}header{margin-bottom:17px;padding-bottom:14px}#host,#pair{padding:21px}h1{font-size:17px}#bar,#keys{gap:5px;padding:7px}#bar button,#keys button{font-size:13px;padding:8px;gap:5px}#bar .icon{width:16px}input,select{font-size:16px}#hint{font-size:12px}#keys input{padding:9px}#end{padding:7px 10px}}
+@media(max-width:374px){#bar .icon{display:none}#code{font-size:15px}#end .icon{display:none}}
+</style>
+<header><h1><svg aria-hidden="true" class="logo" viewBox="0 0 30 30" fill="currentColor"><rect x="1" y="1" width="12" height="12" rx="5"/><rect x="16" y="1" width="12" height="12" rx="5" opacity=".48"/><rect x="1" y="16" width="12" height="12" rx="5" opacity=".48"/><rect x="16" y="16" width="12" height="12" rx="5"/></svg>Smooth Remote</h1><button id="end"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 3v9 M6 5a9 9 0 1 0 12 0"/></svg>Disconnect</button></header>
+<main><div id="status" role="status">Starting…</div>
+<div id="layout"><div id="pair">
+<h2 id="step">Pair your phone</h2>
+<div id="qr"></div><div id="code"></div>
+<p id="guide">Scan with your phone’s camera within 3 minutes. Both devices need to be on the same trusted network.</p></div>
+<div id="host" hidden>
+<h2><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 4h18v13H3z M12 17v4 M8 21h8"/></svg>Screen sharing</h2>
+<div class="field quality">Stream quality<select id="quality" aria-label="Stream quality"><option value="720">720p · 30 fps</option><option value="1080">1080p · 60 fps</option><option value="480">480p · 15 fps</option></select></div>
+<div class="field">Display for touch control<select id="monitor" aria-label="Monitor to control"></select></div>
+<label>Allow touch and keyboard control<input id="control" disabled type="checkbox"></label>
+<p id="permission">Choose the same display under Entire Screen in your browser. Control gives access to all unlocked apps.</p>
+<button disabled id="share">Approve &amp; share</button>
+<p id="stopnote">Press <kbd>F8</kbd> on this PC to stop sharing</p></div></div>
+<div id="phone" hidden><div id="stage"><div id="glass"><video autoplay playsinline muted id="screen"></video><span id="marker" hidden></span></div><button id="fit" hidden>Fit</button>
+<div id="bar"><button id="sound"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><span id="soundText">Unmute</span></button><button id="keyboard" hidden><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M6 9h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3 M6 12h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3 M8 15h8"/></svg><span id="keyboardText">Keyboard</span></button><button id="full"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6"/></svg><span id="fullText">Expand</span></button></div>
+<section id="keys" hidden><input id="words" placeholder="Type on PC" autocomplete="off"><button id="type">Send</button><button data-key="back">⌫</button><button data-key="enter">Enter</button></section></div>
+<small id="hint">Enable touch control on the PC and share your entire screen.</small>
+<div id="controls" hidden><details><summary><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 15h18 M12 15v5"/></svg>Trackpad and media</summary><div id="pad">Trackpad · tap to click</div>
+<section><button id="drag">Drag</button><button data-key="right">Right click</button><button data-key="up">Scroll ↑</button><button data-key="down">Scroll ↓</button></section>
+<section><button data-key="quieter">Vol −</button><button data-key="louder">Vol +</button><button data-key="play">Play / pause</button><button data-key="next">Next</button></section></details></div></div>
+<details id="transfer" hidden><summary><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 8h17l-5-5 M21 16H4l5 5"/></svg>Share text or a file</summary>
+<section><input id="clip" placeholder="Paste text here"><button id="sendText">Share text</button></section>
+<section><input id="file" type="file"><button id="sendFile">Share file · 32 MB max</button></section>
+<p id="info"></p><section id="received"></section></details></main>
+<script>
+const host=IS_HOST,$=id=>document.getElementById(id),secret=location.hash.slice(1);
+if(!host)document.body.classList.add('mobile');
+history.replaceState(null,'','/');
+let peer,channel,stream,closed=false,ready=false;
+async function post(path,body=''){
+ const r=await fetch('/'+path,{method:'POST',body,headers:{'X-Session':secret},signal:AbortSignal.timeout(5000)});
+ if(!r.ok)throw Error('Session unavailable');return r.text()
+}
+function end(msg='Disconnected'){
+ if(closed)return;closed=true;document.body.classList.add('ended');stream?.getTracks().forEach(t=>t.stop());peer?.close();
+ if(host)post('end').catch(()=>{});document.querySelector('main').textContent=msg;document.title='Disconnected'
+}
+$('end').onclick=()=>end();window.onpagehide=()=>end();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function description(){
+ await peer.setLocalDescription();
+ for(let i=0;i<50&&peer.iceGatheringState!=='complete';i++)await wait(100);
+ return JSON.stringify(peer.localDescription)
+}
+async function code(s){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ $('code').textContent=Array.from(new Uint8Array(bytes).slice(0,6),x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase()
+}
+function bind(c){
+ channel=c;c.binaryType="arraybuffer";c.onclose=()=>end();
+ const opened=()=>{
+   if(ready||closed)return;
+   ready=true;document.body.classList.add('connected');$('transfer').hidden=false;$('status').textContent='Connected · View only';document.title='● Smooth Remote · Connected';
+   if(host){
+     const surface=stream.getVideoTracks()[0].getSettings().displaySurface;
+     if(surface&&surface!=='monitor'){
+       $('control').checked=false;$('control').disabled=true;
+       $('permission').textContent='This is a window or tab. Pair again and choose Entire Screen to enable touch.';
+     }else{
+       $('control').disabled=false;
+       if(!surface&&!$('control').checked)$('permission').textContent='Your browser didn’t identify the source. Check the box only if you shared the entire selected monitor.';
+       if($('control').checked)updateControl()
+     }
+   }
+ };
+ c.onopen=opened;if(c.readyState==='open')queueMicrotask(opened);
+ let incoming,parts=[],bytes=0,url;
+ c.onmessage=e=>{
+ if(typeof e.data!=='string'){
+   if(!incoming||(bytes+=e.data.byteLength)>incoming.size)return end('Invalid transfer');
+   parts.push(e.data);
+   if(bytes===incoming.size){
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob(parts));
+    const a=document.createElement('a');a.href=url;a.download=incoming.name;a.textContent='Save '+incoming.name;a.style.color='#acf4cf';
+    $('received').replaceChildren(a);incoming=null;parts=[]
+   }return
+ }
+ if(e.data.startsWith('file:')){
+   try{incoming=JSON.parse(e.data.slice(5));if(!Number.isInteger(incoming.size)||incoming.size<=0||incoming.size>33554432||typeof incoming.name!=='string')throw Error();incoming.name=incoming.name.replace(/[^a-zA-Z0-9._ -]/g,'_').slice(0,160);parts=[];bytes=0}catch{end('Invalid file')}return
+ }
+ if(e.data.startsWith('clip:')){
+   const b=document.createElement('button'),t=e.data.slice(5,4101);b.textContent='Copy received text';b.onclick=()=>navigator.clipboard.writeText(t);$('received').replaceChildren(document.createTextNode(t),b);return
+ }
+ if(host){if(allowed&&typeof e.data==='string'&&e.data.length<1500)enqueue(e.data)}
+ else{
+   const yes=e.data==='yes';if(!yes)cancelTouch();
+   allowed=yes;dragging=false;$('drag').textContent='Drag';
+   $('controls').hidden=$('keyboard').hidden=!yes;$('keys').hidden=true;
+   $('stage').classList.toggle('enabled',yes);
+   $('status').textContent=yes?'Connected · Direct touch':'Connected · View only';
+   $('hint').textContent=yes?'Tap to click · Hold to right-click · Pinch to zoom · Two fingers to pan or scroll':'On the PC, allow touch control and share the entire monitor.';
+ }
+ }
+}
+let allowed=false,busy=false,queue=[];
+async function enqueue(v){
+ if(v.startsWith('at move ')&&queue.at(-1)?.startsWith('at move '))queue.pop();
+ queue.push(v);if(queue.length>100)return end('Input queue full');
+ if(busy)return;busy=true;
+ try{while(!closed&&allowed&&queue.length)await post('input',queue.shift())}catch{if(allowed)end()}finally{busy=false}
+}
+async function updateControl(){
+ if(!ready)return;
+ let yes=$('control').checked;
+ if(yes&&!stream.getVideoTracks()[0].getSettings().displaySurface&&!confirm('Confirm you are sharing the entire selected monitor and want to allow control of this PC.'))yes=$('control').checked=false;
+ allowed=false;queue=[];$('control').disabled=true;$('monitor').disabled=true;
+ try{
+  await post('control',yes?$('monitor').value:'no');allowed=yes;
+  channel.send(yes?'yes':'no');$('status').textContent=yes?'Connected · Touch control enabled · F8 to stop':'Connected · View only';
+  $('control').disabled=false;$('monitor').disabled=yes
+ }catch{end('Could not set control. Reconnect and verify the selected display.')}
+}
+$('control').onchange=updateControl;
+async function start(){
+ if(!secret)throw Error('Start a fresh session in SmoothSuite.');
+ peer=new RTCPeerConnection({iceServers:[]});
+ peer.onconnectionstatechange=()=>{if(['failed','disconnected','closed'].includes(peer.connectionState))end()};
+ let displays=[];
+ if(host){
+ displays=JSON.parse(await post('monitors'));displays.forEach((name,i)=>$('monitor').add(new Option(name,String(i))));
+ $('host').hidden=false;$('qr').innerHTML=await post('qr');$('status').textContent='Waiting for your phone';
+ peer.ondatachannel=e=>bind(e.channel);
+ }else{
+ $('phone').hidden=false;$('status').textContent='Waiting for approval';$('step').textContent='Check your code';$('guide').textContent='Make sure both codes match, then approve sharing on your PC.';
+ const media=new MediaStream();$('screen').srcObject=media;peer.ontrack=e=>media.addTrack(e.track);
+ for(const k of ['video','audio'])peer.addTransceiver(k,{direction:'recvonly'});
+ bind(peer.createDataChannel('trackpad'));const offer=await description();await code(offer);await post('offer',offer)
+ }
+ let got=false;
+ while(!closed){
+ const s=await post('poll');
+ if(s&&!got){
+ got=true;const d=JSON.parse(s);if(d.type!==(host?'offer':'answer'))throw Error('Invalid pairing');
+ await peer.setRemoteDescription(d);
+ if(!host){$('code').hidden=true;break}
+ $('qr').hidden=true;$('step').textContent='Verify your phone';$('guide').textContent='Only approve sharing if this code matches the one on your phone.';await code(s);$('share').disabled=false;$('control').disabled=!displays.length;$('status').textContent='Phone found';
+ $('share').onclick=async()=>{
+ try{
+ const h=Number($('quality').value);
+ stream=await navigator.mediaDevices.getDisplayMedia({video:{height:{max:h},frameRate:{max:h===1080?60:h===720?30:15}},audio:true});
+ if(closed){stream.getTracks().forEach(t=>t.stop());return}
+ stream.getVideoTracks()[0].onended=()=>end();
+ for(const t of stream.getTracks())peer.addTrack(t,stream);
+ $('share').disabled=true;$('code').hidden=true;$('status').textContent='Connecting…';$('step').textContent='Starting your stream';$('guide').textContent='Keep this tab open while you share.';
+ await post('answer',await description());setTimeout(()=>{if(!ready)end('Could not connect. Check your local network.')},20000)
+ }catch(e){end(e.message)}
+ }
+ }
+ await wait(1000)
+ }
+}
+$('sendText').onclick=()=>channel.send('clip:'+$('clip').value.slice(0,4096));
+$('sendFile').onclick=async()=>{
+ const f=$('file').files[0];if(!f||!f.size||f.size>33554432){$('info').textContent='Choose a file up to 32 MB.';return}
+ $('sendFile').disabled=true;
+ try{
+ channel.send('file:'+JSON.stringify({name:f.name,size:f.size}));
+ for(let i=0;i<f.size;i+=16384){
+  while(!closed&&channel.bufferedAmount>262144)await wait(40);
+  if(closed)return;
+  channel.send(await f.slice(i,i+16384).arrayBuffer());$('info').textContent=Math.round(i/f.size*100)+'% queued'
+ }
+ $('info').textContent='File queued'
+ }finally{$('sendFile').disabled=false}
+};
+let dragging=false;
+$('drag').onclick=()=>{dragging=!dragging;send(dragging?'hold':'release');$('drag').textContent=dragging?'Release':'Drag'};
+$('sound').onclick=()=>{$('screen').muted=!$('screen').muted;$('screen').play();$('soundText').textContent=$('screen').muted?'Unmute':'Mute'};
+$('full').onclick=async()=>{
+ const stage=$('stage'),wide=stage.classList.toggle('wide');
+ $('fullText').textContent=wide?'Exit':'Expand';
+ try{if(wide)await stage.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}
+};
+document.onfullscreenchange=()=>{if(!document.fullscreenElement){$('stage').classList.remove('wide');$('fullText').textContent='Expand'}};
+$('keyboard').onclick=()=>{const k=$('keys');k.hidden=!k.hidden;if(!k.hidden)$('words').focus()};
+$('words').onkeydown=e=>{if(e.key==='Enter')$('type').click()};
+function send(v){if(allowed&&channel?.readyState==='open')channel.send(v)}
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>send(b.dataset.key));
+$('type').onclick=()=>{send('text '+$('words').value);$('words').value=''};
+let x,y,moved;
+$('pad').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;moved=0};
+$('pad').onpointermove=e=>{if(!e.target.hasPointerCapture(e.pointerId))return;let dx=e.clientX-x,dy=e.clientY-y;moved+=Math.abs(dx)+Math.abs(dy);if(Math.abs(dx)+Math.abs(dy)>1){send('move '+Math.round(dx*2)+' '+Math.round(dy*2));x=e.clientX;y=e.clientY}};
+$('pad').onpointerup=()=>{if(!dragging&&moved<5)send('click')};
+// Map the visible object-fit:contain rectangle, including pillarboxing.
+function project(r,w,h,x,y,clamp=false){
+ if(!w||!h||!r.width||!r.height)return null;
+ const scale=Math.min(r.width/w,r.height/h),width=w*scale,height=h*scale;
+ const u=(x-r.left-(r.width-width)/2)/width,v=(y-r.top-(r.height-height)/2)/height;
+ if(!clamp&&(u<0||u>1||v<0||v>1))return null;
+ return [u,v].map(a=>Math.round(65535*Math.min(1,Math.max(0,a)))).join(' ')
+}
+const glass=$('glass'),screenVideo=$('screen'),fingers=new Map();
+let touch=null,press,scrollY0=0,scrolling=false,flash;
+function point(e,clamp=false){return project(screenVideo.getBoundingClientRect(),screenVideo.videoWidth,screenVideo.videoHeight,e.clientX,e.clientY,clamp)}
+function mark(e){
+ const r=glass.getBoundingClientRect(),m=$('marker');m.hidden=false;
+ m.style.left=e.clientX-r.left+'px';m.style.top=e.clientY-r.top+'px';
+ clearTimeout(flash);flash=setTimeout(()=>m.hidden=true,280)
+}
+function cancelTouch(){
+ clearTimeout(press);if(touch?.held||dragging)send('release');
+ dragging=false;$('drag').textContent='Drag';touch=null;scrolling=false;fingers.clear()
+}
+let zoom=1,tx=0,ty=0,pinch;
+function transform(z,x,y){
+ const r=glass.getBoundingClientRect();
+ zoom=Math.min(5,Math.max(1,z));
+ tx=Math.max(r.width*(1-zoom),Math.min(0,x));ty=Math.max(r.height*(1-zoom),Math.min(0,y));
+ screenVideo.style.transform='translate('+tx+'px,'+ty+'px) scale('+zoom+')';
+ $('fit').hidden=zoom===1;$('fit').textContent=zoom.toFixed(1)+'× · Fit'
+}
+function fit(){cancelTouch();transform(1,0,0)}
+$('fit').onclick=fit;
+function pair(){
+ const [a,b]=fingers.values(),r=glass.getBoundingClientRect();
+ return {x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+glass.oncontextmenu=e=>e.preventDefault();
+glass.onpointerdown=e=>{
+ const p=point(e);
+ e.preventDefault();glass.setPointerCapture(e.pointerId);mark(e);
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(fingers.size>1||scrolling){
+  clearTimeout(press);if(touch?.held)send('release');
+  touch=null;scrolling=true;if(fingers.size===2){pinch={...pair(),zoom,tx,ty,mode:null};scrollY0=pinch.y}return
+ }
+ if(!allowed||!p)return;
+ if(dragging){send('release');dragging=false;$('drag').textContent='Drag'}
+ touch={id:e.pointerId,x:e.clientX,y:e.clientY,p,held:false,done:false};
+ const right=()=>{send('at right '+p);touch.done=true};
+ if(e.button===2)right();else press=setTimeout(right,530)
+};
+glass.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return;
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(scrolling){
+  if(fingers.size!==2)return;
+  const p=pair(),diff=p.y-scrollY0;
+  if(!pinch.mode){
+   if(Math.abs(p.d-pinch.d)>9||pinch.zoom>1)pinch.mode='zoom';
+   else if(Math.abs(diff)>=18)pinch.mode='scroll';
+  }
+  if(pinch.mode==='zoom'){
+    const z=Math.min(5,Math.max(1,pinch.zoom*p.d/pinch.d));
+    transform(z,p.x-(pinch.x-pinch.tx)*z/pinch.zoom,p.y-(pinch.y-pinch.ty)*z/pinch.zoom)
+  }else if(allowed&&pinch.mode==='scroll'&&Math.abs(diff)>=18){
+    send('at '+(diff>0?'up ':'down ')+point(e,true));scrollY0=p.y
+  }
+  return
+ }
+ if(!touch||touch.done||touch.id!==e.pointerId)return;
+ if(!touch.held){
+  if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<6)return;
+  clearTimeout(press);touch.held=true;send('at hold '+touch.p)
+ }
+ send('at move '+point(e,true));mark(e)
+};
+glass.onpointerup=e=>{
+ if(!fingers.delete(e.pointerId))return;
+ clearTimeout(press);
+ if(touch&&!touch.done)send(touch.held?'at release '+point(e,true):'at click '+touch.p);
+ touch=null;if(!fingers.size)scrolling=false
+};
+glass.onpointercancel=cancelTouch;
+glass.onlostpointercapture=e=>{if(fingers.has(e.pointerId))cancelTouch()};
+window.addEventListener('resize',fit);screenVideo.onresize=fit;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!host)cancelTouch()});
+start().catch(e=>end('Session ended · '+e.message))
+</script></html>
