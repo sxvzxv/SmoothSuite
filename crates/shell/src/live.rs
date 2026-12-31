@@ -8,9 +8,9 @@ use std::{
 use windows::Win32::{NetworkManagement::IpHelper::*, UI::Input::*};
 #[derive(Default)]
 pub struct Live {
-    pub discord_peak:f32,
-    lyrics:Vec<(u64,String)>,
-    song:String,
+    pub discord_peak: f32,
+    lyrics: Vec<(u64, String)>,
+    song: String,
     pub mic: String,
     pub download: String,
     pub last_device: String,
@@ -18,32 +18,42 @@ pub struct Live {
     clocks: [(u64, Option<Instant>); 4],
 }
 pub static LIVE: LazyLock<Mutex<Live>> = LazyLock::new(Default::default);
-pub fn lyrics_dir()->Option<PathBuf>{Some(PathBuf::from(std::env::var_os("USERPROFILE")?).join("Music").join("Lyrics"))}
-fn song(t:&smooth_platform::media::Track)->String{
-    format!("{} - {}",t.artist,t.title).chars().map(|c|if r#"<>:"/\|?*"#.contains(c)||c.is_control(){'_'}else{c}).take(180).collect()
+pub fn lyrics_dir() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("USERPROFILE")?).join("Music").join("Lyrics"))
+}
+fn song(t: &smooth_platform::media::Track) -> String {
+    format!("{} - {}", t.artist, t.title).chars().map(|c| if r#"<>:"/\|?*"#.contains(c) || c.is_control() { '_' } else { c }).take(180).collect()
 }
 #[test]
-fn local_timestamp_labels(){
-    let lines=parse_lrc("[ar:Metadata]\n[01:02.25]B\n[00:05.10]A\n[00:64]Invalid");
-    assert_eq!(lines,vec![(5100,"A".into()),(62250,"B".into())]);
+fn local_timestamp_labels() {
+    let lines = parse_lrc("[ar:Metadata]\n[01:02.25]B\n[00:05.10]A\n[00:64]Invalid");
+    assert_eq!(lines, vec![(5100, "A".into()), (62250, "B".into())]);
 }
-fn parse_lrc(s:&str)->Vec<(u64,String)>{
-    let mut lines:Vec<_>=s.lines().filter_map(|l|{
-        let (time,text)=l.trim_start_matches('[').split_once(']')?;
-        let (min,sec)=time.split_once(':')?;
-        let min=min.parse::<u16>().ok()?;
-        let sec=sec.parse::<f64>().ok()?;
-        if !(0.0..60.).contains(&sec){return None}
-        Some((min as u64*60000+(sec*1000.)as u64,text.trim().to_string()))
-    }).collect();
-    lines.sort_by_key(|l|l.0);lines
+fn parse_lrc(s: &str) -> Vec<(u64, String)> {
+    let mut lines: Vec<_> = s
+        .lines()
+        .filter_map(|l| {
+            let (time, text) = l.trim_start_matches('[').split_once(']')?;
+            let (min, sec) = time.split_once(':')?;
+            let min = min.parse::<u16>().ok()?;
+            let sec = sec.parse::<f64>().ok()?;
+            if !(0.0..60.).contains(&sec) {
+                return None;
+            }
+            Some((min as u64 * 60000 + (sec * 1000.) as u64, text.trim().to_string()))
+        })
+        .collect();
+    lines.sort_by_key(|l| l.0);
+    lines
 }
-pub static DISCORD:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+pub static DISCORD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 impl Live {
-    pub fn lyric(&self,t:&smooth_platform::media::Track)->Option<&str>{
-        if self.song!=song(t){return None}
-        let i=self.lyrics.partition_point(|(ms,_)|*ms<=(t.now()*1000.)as u64);
-        self.lyrics.get(i.checked_sub(1)?).map(|v|v.1.as_str())
+    pub fn lyric(&self, t: &smooth_platform::media::Track) -> Option<&str> {
+        if self.song != song(t) {
+            return None;
+        }
+        let i = self.lyrics.partition_point(|(ms, _)| *ms <= (t.now() * 1000.) as u64);
+        self.lyrics.get(i.checked_sub(1)?).map(|v| v.1.as_str())
     }
     pub fn remaining(&self, i: usize) -> u64 {
         let (n, start) = self.clocks[i];
@@ -143,9 +153,9 @@ fn downloads() -> HashMap<PathBuf, u64> {
 }
 pub fn start() {
     std::thread::spawn(|| {
-        let _worker=crate::health::enter("Island activity");
-        let _=unsafe{windows::Win32::System::WinRT::RoInitialize(windows::Win32::System::WinRT::RO_INIT_MULTITHREADED)};
-        let mut prev=None;
+        let _worker = crate::health::enter("Island activity");
+        let _ = unsafe { windows::Win32::System::WinRT::RoInitialize(windows::Win32::System::WinRT::RO_INIT_MULTITHREADED) };
+        let mut prev = None;
         let mut old = None::<BTreeSet<String>>;
         let mut files = HashMap::<PathBuf, u64>::new();
         let mut last = Instant::now();
@@ -158,16 +168,19 @@ pub fn start() {
                 continue;
             }
             let data = crate::pillar::DATA.lock().unwrap().clone();
-            let key=data.track.as_ref().map(song).unwrap_or_default();
-            let path=lyrics_dir().filter(|_|!key.is_empty()&&crate::pillar::visible(&cfg,1)).map(|p|p.join(format!("{key}.lrc")));
-            let stamp=path.as_ref().and_then(|p|p.metadata().ok()).filter(|m|m.len()<=1_048_576).and_then(|m|m.modified().ok());
-            if prev.as_ref()!=Some(&(key.clone(),stamp)){
-                let lines=path.filter(|_|stamp.is_some()).and_then(|p|std::fs::read_to_string(p).ok()).map(|t|parse_lrc(&t)).unwrap_or_default();
-                prev=Some((key.clone(),stamp));
-                let mut l=LIVE.lock().unwrap();l.lyrics=lines;l.song=key;
+            let key = data.track.as_ref().map(song).unwrap_or_default();
+            let path = lyrics_dir().filter(|_| !key.is_empty() && crate::pillar::visible(&cfg, 1)).map(|p| p.join(format!("{key}.lrc")));
+            let stamp = path.as_ref().and_then(|p| p.metadata().ok()).filter(|m| m.len() <= 1_048_576).and_then(|m| m.modified().ok());
+            if prev.as_ref() != Some(&(key.clone(), stamp)) {
+                let lines = path.filter(|_| stamp.is_some()).and_then(|p| std::fs::read_to_string(p).ok()).map(|t| parse_lrc(&t)).unwrap_or_default();
+                prev = Some((key.clone(), stamp));
+                let mut l = LIVE.lock().unwrap();
+                l.lyrics = lines;
+                l.song = key;
             }
-            if DISCORD.load(std::sync::atomic::Ordering::Relaxed){
-                let peak=smooth_platform::audio::discord_peak();LIVE.lock().unwrap().discord_peak=peak;
+            if DISCORD.load(std::sync::atomic::Ordering::Relaxed) {
+                let peak = smooth_platform::audio::discord_peak();
+                LIVE.lock().unwrap().discord_peak = peak;
             }
             let set = devices();
             let next = downloads();

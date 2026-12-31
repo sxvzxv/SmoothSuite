@@ -48,10 +48,14 @@ pub struct Lister {
 }
 
 pub fn desktop_visible(always: bool) -> bool {
-    if desktop_focused() { return true; }
-    if !always { return false; }
-    let h=foreground();
-    h!=0 && fullscreen(h).is_none()
+    if desktop_focused() {
+        return true;
+    }
+    if !always {
+        return false;
+    }
+    let h = foreground();
+    h != 0 && fullscreen(h).is_none()
 }
 pub fn desktop_focused() -> bool {
     matches!(class(unsafe { GetForegroundWindow() }).as_str(), "Progman" | "WorkerW")
@@ -236,10 +240,13 @@ pub fn pid(h: HWND) -> u32 {
     p
 }
 fn panel_path(root: &str, path: &str) -> bool {
-    [r"MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe",
-     r"Microsoft.Windows.Search_cw5n1h2txyewy\SearchApp.exe",
-     r"Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe"]
-        .iter().any(|tail| path.eq_ignore_ascii_case(&format!(r"{root}\SystemApps\{tail}")))
+    [
+        r"MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe",
+        r"Microsoft.Windows.Search_cw5n1h2txyewy\SearchApp.exe",
+        r"Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe",
+    ]
+    .iter()
+    .any(|tail| path.eq_ignore_ascii_case(&format!(r"{root}\SystemApps\{tail}")))
 }
 
 #[test]
@@ -256,7 +263,9 @@ fn only_system_panels_are_eligible() {
 pub fn trim_hidden_panels() {
     use windows::Win32::System::ProcessStatus::{EmptyWorkingSet, GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
     unsafe extern "system" fn collect(h: HWND, data: LPARAM) -> BOOL {
-        unsafe { (*(data.0 as *mut Vec<HWND>)).push(h); }
+        unsafe {
+            (*(data.0 as *mut Vec<HWND>)).push(h);
+        }
         true.into()
     }
     let Ok(root) = std::env::var("SystemRoot") else { return };
@@ -264,23 +273,29 @@ pub fn trim_hidden_panels() {
         let mut windows = Vec::<HWND>::new();
         use windows::Win32::System::{Diagnostics::ToolHelp::*, RemoteDesktop::ProcessIdToSessionId};
         let mut session = 0;
-        if ProcessIdToSessionId(GetCurrentProcessId(), &mut session).is_err() {return;}
-        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0) else {return};
-        let mut entry = PROCESSENTRY32W {dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default()};
+        if ProcessIdToSessionId(GetCurrentProcessId(), &mut session).is_err() {
+            return;
+        }
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return };
+        let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut ids = Vec::new();
-        let mut ok = Process32FirstW(snapshot,&mut entry);
+        let mut ok = Process32FirstW(snapshot, &mut entry);
         while ok.is_ok() {
-            let exe = String::from_utf16_lossy(&entry.szExeFile[..entry.szExeFile.iter().position(|&c| c==0).unwrap_or(entry.szExeFile.len())]);
+            let exe = String::from_utf16_lossy(&entry.szExeFile[..entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len())]);
             let mut owner = 0;
-            if ["StartMenuExperienceHost.exe","SearchHost.exe","SearchApp.exe"].iter().any(|name| exe.eq_ignore_ascii_case(name))
-                && ProcessIdToSessionId(entry.th32ProcessID,&mut owner).is_ok() && owner == session {
+            if ["StartMenuExperienceHost.exe", "SearchHost.exe", "SearchApp.exe"].iter().any(|name| exe.eq_ignore_ascii_case(name))
+                && ProcessIdToSessionId(entry.th32ProcessID, &mut owner).is_ok()
+                && owner == session
+            {
                 ids.push(entry.th32ProcessID);
             }
-            ok = Process32NextW(snapshot,&mut entry);
+            ok = Process32NextW(snapshot, &mut entry);
         }
         let _ = CloseHandle(snapshot);
         for id in ids {
-            if id == 0 || !process_path(id).is_some_and(|path| panel_path(&root, &path)) { continue; }
+            if id == 0 || !process_path(id).is_some_and(|path| panel_path(&root, &path)) {
+                continue;
+            }
             let Ok(handle) = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, false, id) else { continue };
             let mut buf = [0u16; 1024];
             let mut n = buf.len() as u32;
@@ -294,7 +309,8 @@ pub fn trim_hidden_panels() {
                 && EnumWindows(Some(collect), LPARAM(&mut windows as *mut _ as isize)).is_ok()
                 && pid(GetForegroundWindow()) != 0
                 && !windows.iter().any(|h| pid(*h) == id && IsWindowVisible(*h).as_bool() && !cloaked(*h))
-                && pid(GetForegroundWindow()) != id {
+                && pid(GetForegroundWindow()) != id
+            {
                 let _ = EmptyWorkingSet(handle);
             }
             let _ = CloseHandle(handle);

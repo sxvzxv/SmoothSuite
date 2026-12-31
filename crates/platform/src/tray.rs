@@ -167,8 +167,7 @@ fn apply(list: &mut Vec<Icon>, r: &Request, image: impl Fn(isize) -> Option<Pixe
                 return None;
             }
             let i = at.unwrap_or_else(|| {
-                let suppressed = crate::util::process_path(crate::wins::pid(hwnd(r.hwnd)))
-                    .is_some_and(|path| crate::wins::hidden_manager(&path));
+                let suppressed = crate::util::process_path(crate::wins::pid(hwnd(r.hwnd))).is_some_and(|path| crate::wins::hidden_manager(&path));
                 list.push(Icon { hwnd: r.hwnd, uid: r.uid, guid, suppressed, pin_key: pin_key(r, by_guid), ..Default::default() });
                 list.len() - 1
             });

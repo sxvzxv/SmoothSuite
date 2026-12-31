@@ -40,7 +40,9 @@ pub fn run(args: &[String]) -> Result<()> {
         gfx.shared.set_locale(smooth_core::i18n::tag());
         let scale: f32 = val("scale").and_then(|s| s.parse().ok()).unwrap_or(1.0);
         let mut st = demo(!has("light"), val("wall"), val("accent").and_then(Color::parse));
-        if let Some(q)=val("query"){st.drafts.insert(Field::FindSettings,TextBox::new(q));}
+        if let Some(q) = val("query") {
+            st.drafts.insert(Field::FindSettings, TextBox::new(q));
+        }
         let name = args.first().map_or("bar", |s| s.as_str());
         if name == "layers" {
             let dir = std::path::PathBuf::from(args.get(1).map_or(".", |s| s.as_str()));
@@ -61,10 +63,10 @@ pub fn run(args: &[String]) -> Result<()> {
             };
             return layers(&gfx, staged, icons, &dir, &names, scale);
         }
-        if name=="settings-library" && has("installed") {
-            st.apps=os::apps::installed();
+        if name == "settings-library" && has("installed") {
+            st.apps = os::apps::installed();
             st.apps.extend(os::apps::steam());
-            st.cfg.suite.dock_apps=vec!["epic:Fortnite".into()];
+            st.cfg.suite.dock_apps = vec!["epic:Fortnite".into()];
         }
         let Some(list) = pick(&mut st, name) else {
             eprintln!("unknown view: {name}");
@@ -94,14 +96,20 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar-wisp" | "bar-wisp-toast" | "bar-compact-toast" => {
-            st.code=None;
-            st.timer=None;
+            st.code = None;
+            st.timer = None;
             st.cfg.bar.wisp = name != "bar-compact-toast";
             st.cfg.bar.height = 39.;
             st.cfg.bar.wisp_monitor = 2;
-            for n in 0..48 { st.wisp.sample(&st.cfg.bar, Instant::now()+Duration::from_secs(n*2), 0.12+0.1*(n as f32).sin(), 0.45); }
+            for n in 0..48 {
+                st.wisp.sample(&st.cfg.bar, Instant::now() + Duration::from_secs(n * 2), 0.12 + 0.1 * (n as f32).sin(), 0.45);
+            }
             if name.ends_with("toast") {
-                st.toast=Some(Toast {note: os::notify::Note { id:0, app:"Smooth".into(), aumid:String::new(),title:"Copied".into(),body:String::new(),at:0,face:None,link:None },until:Instant::now()+Duration::from_secs(60),to:To::Sender});
+                st.toast = Some(Toast {
+                    note: os::notify::Note { id: 0, app: "Smooth".into(), aumid: String::new(), title: "Copied".into(), body: String::new(), at: 0, face: None, link: None },
+                    until: Instant::now() + Duration::from_secs(60),
+                    to: To::Sender,
+                });
             }
             return Some(vec![]);
         }
@@ -221,7 +229,9 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                     What::Quick(Quick::Overflow)
                 }
                 "tray-bar" | "media-right" => {
-                    if name == "media-right" { st.cfg.bar.media_dock = smooth_core::config::MediaDock::Right; }
+                    if name == "media-right" {
+                        st.cfg.bar.media_dock = smooth_core::config::MediaDock::Right;
+                    }
                     st.cfg.bar.order.retain(|i| !matches!(i, Island::Wallpaper | Island::Github | Island::Ai));
                     st.tasks.retain(|t| matches!(t.id.as_str(), "Microsoft.Windows.Explorer" | "MSEdge" | "Notes"));
                     st.code = None;
@@ -244,9 +254,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         }
         "sound-many" => {
             st.sound.sessions = ["Firefox", "Spotify", "Discord", "Steam", "System", "Notes", "Game", "Browser", "Media Player", "Editor"]
-                .into_iter().enumerate().map(|(i, exe)| os::audio::Session {
-                    exe: exe.into(), volume: 1.0 - i as f32 * 0.08, muted: i == 3, playing: i < 3,
-                }).collect();
+                .into_iter()
+                .enumerate()
+                .map(|(i, exe)| os::audio::Session { exe: exe.into(), volume: 1.0 - i as f32 * 0.08, muted: i == 3, playing: i < 3 })
+                .collect();
             What::Quick(Quick::Sound)
         }
         "sound" => What::Quick(Quick::Sound),
@@ -528,12 +539,14 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u
                 if st.cfg.bar.glass_strip {
                     let depth = layout::strip(st);
                     let x = if offset < 0.0 { w - depth } else { 0.0 };
-                    glass(p, st, rect(x+3.0, 8.0, depth-6.0, h-16.0), 14.0);
+                    glass(p, st, rect(x + 3.0, 8.0, depth - 6.0, h - 16.0), 14.0);
                 }
                 for (i, r) in all {
                     let r = r.offset(offset, h - ctx.h);
                     let what = What::Island(i);
-                    if !st.cfg.bar.wisp && !st.cfg.bar.transparent && !st.cfg.bar.glass_strip { glass(p, st, r, views::radius(&what, r.h)); }
+                    if !st.cfg.bar.wisp && !st.cfg.bar.transparent && !st.cfg.bar.glass_strip {
+                        glass(p, st, r, views::radius(&what, r.h));
+                    }
                     view(p, st, ctx, &what, r);
                 }
             }
@@ -647,7 +660,8 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     let dev = |id: &str, name: &str, h| os::audio::Device { id: id.into(), name: name.into(), headphones: h };
     let ses = |exe: &str, volume, muted| os::audio::Session { exe: exe.into(), volume, muted, playing: true };
     st.sound = os::audio::Sound {
-        mic:Some((75,false,12)), balance:Some(0),
+        mic: Some((75, false, 12)),
+        balance: Some(0),
         volume: 0.62,
         muted: false,
         device: "a".into(),
@@ -676,7 +690,16 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     st.plans = vec![os::power::Plan { id: 1, name: "Balanced".into(), active: true }, os::power::Plan { id: 2, name: "High performance".into(), active: false }];
     const GB: u64 = 1 << 30;
     let disk = |letter, label: &str, free, total, busy| os::stats::Disk { letter, label: label.into(), free: free * GB, total: total * GB, busy };
-    st.stats = os::stats::Stats { suite_cpu:0.006, suite_memory:45*1024*1024, cpu: 0.41, mem_used: 27 * GB, mem_total: 32 * GB, disks: vec![disk('C', "", 296, 953, 0.23), disk('D', "Games", 120, 1862, 0.04)], down: 1.4e6, up: 9.2e4 };
+    st.stats = os::stats::Stats {
+        suite_cpu: 0.006,
+        suite_memory: 45 * 1024 * 1024,
+        cpu: 0.41,
+        mem_used: 27 * GB,
+        mem_total: 32 * GB,
+        disks: vec![disk('C', "", 296, 953, 0.23), disk('D', "Games", 120, 1862, 0.04)],
+        down: 1.4e6,
+        up: 9.2e4,
+    };
     st.cpu = (0..60).map(|i| 0.25 + 0.2 * (i as f32 * 0.35).sin().abs() + if i % 13 == 0 { 0.25 } else { 0.0 }).collect();
     st.traffic = (0..60).map(|i| (6e5 + 5e5 * (i as f32 * 0.3).sin(), 1e5 + 8e4 * (i as f32 * 0.5).cos())).collect();
     st.top = [("explorer", 0.12, 900), ("notepad", 0.06, 420), ("regedit", 0.02, 300), ("write", 0.01, 210), ("hh", 0.01, 120), ("splwow64", 0.0, 80)]

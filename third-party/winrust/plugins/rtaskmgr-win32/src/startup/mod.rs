@@ -18,7 +18,7 @@ pub use boot_log::{BootLog, boot_impact, boot_log};
 pub use boot_log::parse_boot_log;
 #[cfg(test)]
 pub use sources::{parse_task, third_party_image};
-pub use switch::{DECLINED, FLAG as SWITCH_FLAG, Switched, run_cli, switch, take_done};
+pub use switch::{DECLINED, Switched, run_cli, switch, take_done};
 use sources::{SERVICES_KEY, SVC_OFF, create, dword, services, tasks};
 
 struct Source {

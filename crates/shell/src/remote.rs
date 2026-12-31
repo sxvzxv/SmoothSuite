@@ -69,12 +69,7 @@ fn serve() -> Res<()> {
 pub(crate) fn certificate(ip: Ipv4Addr) -> Res<(Arc<rustls::ServerConfig>, rustls::pki_types::CertificateDer<'static>)> {
     let cert = rcgen::generate_simple_self_signed(vec![ip.to_string()])?;
     let key = rustls::pki_types::PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
-    let tls = Arc::new(
-        rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()?
-            .with_no_client_auth()
-            .with_single_cert(vec![cert.cert.der().clone()], key.into())?,
-    );
+    let tls = Arc::new(rustls::ServerConfig::builder().with_no_client_auth().with_single_cert(vec![cert.cert.der().clone()], key.into())?);
     Ok((tls, cert.cert.der().clone()))
 }
 fn run(local: TcpListener, lan: TcpListener, tls: Arc<rustls::ServerConfig>) -> Res<()> {

@@ -25,7 +25,11 @@ pub(super) fn hit(k: usize, x: i32, y: i32) -> i32 {
     if k == 7 {
         return x / w;
     }
-    if x % w >= 3 && x % w < w - 3 && y % h >= 3 && y % h < h - 3 { y / h * cols + x / w } else { -1 }
+    if x % w >= 3 && x % w < w - 3 && y % h >= 3 && y % h < h - 3 {
+        y / h * cols + x / w
+    } else {
+        -1
+    }
 }
 fn adjacent(a: usize, b: usize) -> bool {
     (a / 3).abs_diff(b / 3) + (a % 3).abs_diff(b % 3) == 1

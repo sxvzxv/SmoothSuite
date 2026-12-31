@@ -62,7 +62,9 @@ impl Loopback {
         rx.recv().map_err(|_| fail("Cannot initialize system audio"))??;
         Ok(obj)
     }
-    pub fn discard(&mut self){self.queue.lock().unwrap().bytes.clear();}
+    pub fn discard(&mut self) {
+        self.queue.lock().unwrap().bytes.clear();
+    }
     pub fn sample(&mut self, start: Instant, limit: u64) -> Result<Option<MediaStreamSample>> {
         if self.position >= limit {
             return Ok(None);

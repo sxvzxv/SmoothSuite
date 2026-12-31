@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 /// Everything that arrives from other threads.
 pub enum Msg {
-    VideoDone(Result<String,String>),
+    VideoDone(Result<String, String>),
     Pillar(crate::pillar::Action),
     CanvasPower(crate::state::Session, i32, i32),
     Key(os::keys::Key),
@@ -46,8 +46,8 @@ pub enum Msg {
     Taken(bool),
     Icon(String, Option<Pixels>),
     /// The id and the name of an app that is gone, or what went wrong.
-    ThemeFile(Result<Option<String>,String>),
-    Leftover(String,String),
+    ThemeFile(Result<Option<String>, String>),
+    Leftover(String, String),
     Uninstalled(String, String, Result<(), String>),
     Apps(Vec<os::apps::App>),
     /// Installed apps changed on this computer.
@@ -109,26 +109,31 @@ impl Link {
 }
 
 /// Loads pictures. Windows takes some 35 ms for one icon of a store app, hence several threads.
-pub struct Loader(Sender<(String, Option<isize>)>, Arc<Mutex<std::collections::HashSet<(String,Option<isize>)>>>);
+pub struct Loader(Sender<(String, Option<isize>)>, Arc<Mutex<std::collections::HashSet<(String, Option<isize>)>>>);
 impl Loader {
     pub fn new(link: &Link) -> Loader {
         let (tx, rx) = channel::<(String, Option<isize>)>();
         let rx = Arc::new(Mutex::new(rx));
-        let pending=Arc::new(Mutex::new(std::collections::HashSet::new()));
+        let pending = Arc::new(Mutex::new(std::collections::HashSet::new()));
         for _ in 0..4 {
-            let work=pending.clone();
+            let work = pending.clone();
             let (rx, link) = (rx.clone(), link.clone());
-            thread("pictures", move || {let _worker=crate::health::enter("Icon and thumbnail workers");loop {
-                let Ok((key, window)) = rx.lock().unwrap().recv() else { return };
-                let p = std::panic::catch_unwind(||crate::icons::load(&key, window)).unwrap_or_default();
-                work.lock().unwrap().remove(&(key.clone(),window));
-                link.send(Msg::Icon(key, p));}
+            thread("pictures", move || {
+                let _worker = crate::health::enter("Icon and thumbnail workers");
+                loop {
+                    let Ok((key, window)) = rx.lock().unwrap().recv() else { return };
+                    let p = std::panic::catch_unwind(|| crate::icons::load(&key, window)).unwrap_or_default();
+                    work.lock().unwrap().remove(&(key.clone(), window));
+                    link.send(Msg::Icon(key, p));
+                }
             });
         }
-        Loader(tx,pending)
+        Loader(tx, pending)
     }
     pub fn load(&self, key: String, window: Option<isize>) {
-        if self.1.lock().unwrap().insert((key.clone(),window)){let _ = self.0.send((key, window));}
+        if self.1.lock().unwrap().insert((key.clone(), window)) {
+            let _ = self.0.send((key, window));
+        }
     }
 }
 
@@ -155,7 +160,7 @@ pub fn clips(link: &Link) -> Sender<()> {
             }
             // Asked first: the program may be gone once its picture has been read.
             let from = os::clipboard::owner_program().unwrap_or_default();
-            if crate::suite::options().skip_vaults && matches!(os::util::file_stem(&from).to_ascii_lowercase().as_str(),"keepass"|"keepassxc"|"1password"|"bitwarden"|"dashlane"){
+            if crate::suite::options().skip_vaults && matches!(os::util::file_stem(&from).to_ascii_lowercase().as_str(), "keepass" | "keepassxc" | "1password" | "bitwarden" | "dashlane") {
                 continue;
             }
             let plain = |kind| Some(Copied { kind, picture: None, small: None });
@@ -177,7 +182,7 @@ pub const BIG: u32 = 720;
 /// Save a picture that was copied. It gets a name that says something wherever it is dragged to, in a
 /// folder of its own.
 fn keep_picture(p: &Pixels, png: Option<&[u8]>, from: &str) -> Option<Copied> {
-    let studio=os::clipboard::studio_capture() || std::env::current_exe().is_ok_and(|p|p.to_string_lossy().eq_ignore_ascii_case(from));
+    let studio = os::clipboard::studio_capture() || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().eq_ignore_ascii_case(from));
     let shot = studio || is_shot(from, os::keys::since_snip());
     let dir = data_dir().join("stash");
     // The same picture gets the same name, so copying it twice keeps it once.
@@ -288,11 +293,14 @@ pub fn uninstall(link: &Link, a: os::apps::App) {
             }
             Err(e) => Err(e),
         };
-        if done.is_ok(){
-            let folder=match &a.remove{Remove::Entry(e)=>&e.place,_=>&a.place};
-            let p=std::path::Path::new(folder);
-            if p.is_absolute() && p.components().count()>3 && p.read_dir().is_ok_and(|mut r|r.next().is_some()){
-                link.send(Msg::Leftover(a.name.clone(),folder.clone()));
+        if done.is_ok() {
+            let folder = match &a.remove {
+                Remove::Entry(e) => &e.place,
+                _ => &a.place,
+            };
+            let p = std::path::Path::new(folder);
+            if p.is_absolute() && p.components().count() > 3 && p.read_dir().is_ok_and(|mut r| r.next().is_some()) {
+                link.send(Msg::Leftover(a.name.clone(), folder.clone()));
             }
         }
         link.send(Msg::Uninstalled(a.id, a.name, done));

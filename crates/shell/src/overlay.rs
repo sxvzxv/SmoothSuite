@@ -140,7 +140,9 @@ struct WindowPeek {
 
 impl Drop for WindowPeek {
     fn drop(&mut self) {
-        unsafe { let _ = windows::Win32::Graphics::Dwm::DwmUnregisterThumbnail(self.thumbnail); }
+        unsafe {
+            let _ = windows::Win32::Graphics::Dwm::DwmUnregisterThumbnail(self.thumbnail);
+        }
         win::destroy(self.window);
     }
 }
@@ -272,7 +274,7 @@ impl Overlay {
         Ok(o)
     }
     fn shadow(st: &State) -> f32 {
-        (if st.pal.dark {1.0}else{0.55})*[0.,1.,1.4][st.cfg.look.shade.min(2) as usize]
+        (if st.pal.dark { 1.0 } else { 0.55 }) * [0., 1., 1.4][st.cfg.look.shade.min(2) as usize]
     }
     /// Pixels of the window as units of the interface.
     pub fn point(&self, x: i32, y: i32) -> (f32, f32) {
@@ -299,7 +301,7 @@ impl Overlay {
         };
         self.style = GlassStyle::new(&self.gfx, backdrop, self.scale, Self::shadow(st))?;
         self.strip_glass.style(&self.style, &st.pal)?;
-        self.style.blur=[0.28,0.6,1.0][st.cfg.look.blur.min(2) as usize];
+        self.style.blur = [0.28, 0.6, 1.0][st.cfg.look.blur.min(2) as usize];
         let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
         for s in self.bar.iter_mut().map(|b| &mut b.1).chain([&mut self.pop, &mut self.sheet, &mut self.menu, &mut self.tip, &mut self.cargo].into_iter().flatten()) {
             s.redo(&cx, &self.style)?;
@@ -634,10 +636,11 @@ impl Overlay {
         };
         if self.peek.as_ref().is_none_or(|(h, _)| *h != source) {
             let Ok(window) = win::peek_window() else { return };
-            let thumbnail = unsafe {
-                windows::Win32::Graphics::Dwm::DwmRegisterThumbnail(smooth_platform::util::hwnd(window), smooth_platform::util::hwnd(source))
+            let thumbnail = unsafe { windows::Win32::Graphics::Dwm::DwmRegisterThumbnail(smooth_platform::util::hwnd(window), smooth_platform::util::hwnd(source)) };
+            let Ok(thumbnail) = thumbnail else {
+                win::destroy(window);
+                return;
             };
-            let Ok(thumbnail) = thumbnail else { win::destroy(window); return };
             self.peek = Some((source, WindowPeek { window, thumbnail, bounds: None }));
         }
         self.update_peek();
@@ -645,14 +648,15 @@ impl Overlay {
 
     fn update_peek(&mut self) {
         let Some((source, peek)) = self.peek.as_mut() else { return };
-        let present = self.pop.as_ref().is_some_and(|pop| {
-            matches!(pop.what, What::Windows(_)) && pop.page.out.spots.iter().any(|spot| matches!(spot.act, crate::state::Act::Window(h) if h == *source))
-        });
+        let present =
+            self.pop.as_ref().is_some_and(|pop| matches!(pop.what, What::Windows(_)) && pop.page.out.spots.iter().any(|spot| matches!(spot.act, crate::state::Act::Window(h) if h == *source)));
         let Some(bounds) = present.then(|| smooth_platform::wins::peek_bounds(*source)).flatten() else {
             self.peek = None;
             return;
         };
-        if peek.bounds == Some(bounds) { return; }
+        if peek.bounds == Some(bounds) {
+            return;
+        }
         use windows::Win32::Foundation::RECT;
         use windows::Win32::Graphics::Dwm::*;
         use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
@@ -668,16 +672,16 @@ impl Overlay {
             ..Default::default()
         };
         // If DWM supplies the invisible resize border, crop it instead of fitting a smaller picture.
-        if framed && whole.right - whole.left == source_size.cx && whole.bottom - whole.top == source_size.cy
-            && bounds.x >= whole.left as f32 && bounds.y >= whole.top as f32
-            && bounds.right() <= whole.right as f32 && bounds.bottom() <= whole.bottom as f32 {
+        if framed
+            && whole.right - whole.left == source_size.cx
+            && whole.bottom - whole.top == source_size.cy
+            && bounds.x >= whole.left as f32
+            && bounds.y >= whole.top as f32
+            && bounds.right() <= whole.right as f32
+            && bounds.bottom() <= whole.bottom as f32
+        {
             properties.dwFlags |= DWM_TNP_RECTSOURCE;
-            properties.rcSource = RECT {
-                left: bounds.x as i32 - whole.left,
-                top: bounds.y as i32 - whole.top,
-                right: bounds.right() as i32 - whole.left,
-                bottom: bounds.bottom() as i32 - whole.top,
-            };
+            properties.rcSource = RECT { left: bounds.x as i32 - whole.left, top: bounds.y as i32 - whole.top, right: bounds.right() as i32 - whole.left, bottom: bounds.bottom() as i32 - whole.top };
         }
         if unsafe { DwmUpdateThumbnailProperties(peek.thumbnail, &properties) }.is_ok() {
             win::place_peek(peek.window, self.show, bounds);
@@ -690,9 +694,7 @@ impl Overlay {
 
     fn wanted_pictures(&self) -> Vec<(isize, Rect)> {
         let k = self.scale;
-        [&self.sheet, &self.pop, &self.cargo].into_iter().flatten()
-            .flat_map(|s| s.page.out.thumbs.iter().map(move |(h, r)| (*h, px(r.offset(s.rect.x, s.rect.y), k))))
-            .collect()
+        [&self.sheet, &self.pop, &self.cargo].into_iter().flatten().flat_map(|s| s.page.out.thumbs.iter().map(move |(h, r)| (*h, px(r.offset(s.rect.x, s.rect.y), k)))).collect()
     }
 
     pub fn update_band(&self, bar: &smooth_core::config::Bar) {
@@ -723,10 +725,7 @@ impl Overlay {
             if st.cfg.bar.glass_strip {
                 let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
                 let horizontal = !st.cfg.bar.edge.upright();
-                let shape = smooth_compose::glass::Shape {
-                    rect: rect(x, y, w, h).inset(if horizontal { 8.0*k } else { 3.0*k }, if horizontal { 3.0*k } else { 8.0*k }),
-                    radius: 14.0*k,
-                };
+                let shape = smooth_compose::glass::Shape { rect: rect(x, y, w, h).inset(if horizontal { 8.0 * k } else { 3.0 * k }, if horizontal { 3.0 * k } else { 8.0 * k }), radius: 14.0 * k };
                 if self.strip_glass.target() != shape {
                     let _ = self.strip_glass.move_to(shape, None);
                 }
@@ -959,7 +958,13 @@ impl Overlay {
     /// An island rises to meet the pointer.
     pub fn lift(&self, st: &State, i: Island, up: bool, motion: Motion) {
         let Some(s) = self.surface(Slot::Bar(i)).filter(|s| i != Island::Apps && (!up || matches!(s.what, What::Island(_)))) else { return };
-        let dy = if st.cfg.bar.edge.upright() { 0.0 } else if st.cfg.bar.edge == Edge::Bottom { -3.0 } else { 3.0 } * self.scale;
+        let dy = if st.cfg.bar.edge.upright() {
+            0.0
+        } else if st.cfg.bar.edge == Edge::Bottom {
+            -3.0
+        } else {
+            3.0
+        } * self.scale;
         let _ = s.glass.lift(if up && !motion.reduced { dy.round() } else { 0.0 }, motion.follow());
     }
     /// Would something of this size show here, with the pointer there on the desktop?

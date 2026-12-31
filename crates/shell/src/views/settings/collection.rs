@@ -5,13 +5,20 @@ pub(super) fn tools(l: &mut List) {
     if crate::parcel::active() {
         l.button("Smooth Transfer", "Waiting for your phone · link expires after five minutes", "Stop", Act::Extra(9));
     } else {
-        l.choose("Smooth Transfer", "Send or receive files over Wi-Fi · incoming files save to Downloads",
-            &[("Send to phone".into(), false, Act::Extra(7)), ("Receive from phone".into(), false, Act::Extra(8))]);
+        l.choose(
+            "Smooth Transfer",
+            "Send or receive files over Wi-Fi · incoming files save to Downloads",
+            &[("Send to phone".into(), false, Act::Extra(7)), ("Receive from phone".into(), false, Act::Extra(8))],
+        );
     }
     l.section("Smooth Compressor");
     use crate::compressor::Job;
-    l.choose("Compress to ZIP", "Lossless · checks every file", &[("File".into(),false,Act::Compress(Job::File)),("Folder".into(),false,Act::Compress(Job::Folder))]);
-    l.choose("Compress video", "Smaller MP4 · lower limits reduce quality", &[("10 MB".into(),false,Act::Compress(Job::Video(10))),("20 MB".into(),false,Act::Compress(Job::Video(20))),("50 MB".into(),false,Act::Compress(Job::Video(50)))]);
+    l.choose("Compress to ZIP", "Lossless · checks every file", &[("File".into(), false, Act::Compress(Job::File)), ("Folder".into(), false, Act::Compress(Job::Folder))]);
+    l.choose(
+        "Compress video",
+        "Smaller MP4 · lower limits reduce quality",
+        &[("10 MB".into(), false, Act::Compress(Job::Video(10))), ("20 MB".into(), false, Act::Compress(Job::Video(20))), ("50 MB".into(), false, Act::Compress(Job::Video(50)))],
+    );
     l.field("Custom video limit", "Maximum MP4 size in MB", Field::CompressionLimit, "1 – 10,000");
     l.button("Use custom limit", "Saves beside the original", "Choose video", Act::Compress(Job::Custom));
     l.button("Check ZIP integrity", "Test every entry without extracting files", "Verify ZIP", Act::Compress(Job::Check));
@@ -47,13 +54,15 @@ pub(super) fn page_rows(l: &mut List, p: Page) {
     match p {
         Page::Canvas => {
             l.section("Smooth Studio");
-            l.pick("Layout","Independent positions and sizes",picks!(c.canvas_layout,suite.canvas_layout;"Main"=>0,"Work"=>1,"Play"=>2));
-            if c.canvas!=0{
-                l.button("Edit desktop","Drag cards or corner grips · mint lines show alignment · Esc finishes","Edit",Act::Extra(12));
-            }else{l.note("Enable a widget below to start editing.");}
-            l.toggle("Layout lock","Prevent accidental moves outside the editor",c.canvas_lock,|c|c.suite.canvas_lock^=true);
-            l.toggle("Studio grid","Align to a 16 px grid while editing · Shift bypasses snapping",c.canvas_grid,|c|c.suite.canvas_grid^=true);
-            l.button("Reset this layout","Restore card positions and sizes in the selected layout","Reset",Act::Extra(3));
+            l.pick("Layout", "Independent positions and sizes", picks!(c.canvas_layout,suite.canvas_layout;"Main"=>0,"Work"=>1,"Play"=>2));
+            if c.canvas != 0 {
+                l.button("Edit desktop", "Drag cards or corner grips · mint lines show alignment · Esc finishes", "Edit", Act::Extra(12));
+            } else {
+                l.note("Enable a widget below to start editing.");
+            }
+            l.toggle("Layout lock", "Prevent accidental moves outside the editor", c.canvas_lock, |c| c.suite.canvas_lock ^= true);
+            l.toggle("Studio grid", "Align to a 16 px grid while editing · Shift bypasses snapping", c.canvas_grid, |c| c.suite.canvas_grid ^= true);
+            l.button("Reset this layout", "Restore card positions and sizes in the selected layout", "Reset", Act::Extra(3));
             l.section("Desktop widgets");
             l.pick("Card size", "", picks!(c.canvas_size,suite.canvas_size;"Small"=>0,"Medium"=>1,"Large"=>2));
             l.toggle("Always show", "Keep widgets and Dynamic Island on exposed desktop space behind apps", c.keep_desktop, |c| c.suite.keep_desktop ^= true);
@@ -79,23 +88,35 @@ pub(super) fn page_rows(l: &mut List, p: Page) {
             .into_iter()
             .enumerate()
             {
-                if n == 4 { l.section("Mini-games"); }
-                if n == 11 { l.section("Desktop essentials"); }
+                if n == 4 {
+                    l.section("Mini-games");
+                }
+                if n == 11 {
+                    l.section("Desktop essentials");
+                }
                 l.switch(title, desc, c.canvas & (1 << n) != 0, Act::Set(Rc::new(move |cfg| cfg.suite.canvas ^= 1 << n)));
             }
-            if c.canvas&(1<<11)!=0||l.filter.is_some(){
+            if c.canvas & (1 << 11) != 0 || l.filter.is_some() {
                 l.section("Floating weekday");
-                l.toggle("Lock to screen center","Keep the weekday centered and click through it in every layout",c.weekday_center,|c|c.suite.weekday_center^=true);
-                l.pick("Lettering","",picks!(c.weekday_style,suite.weekday_style;"Open"=>0,"Solid"=>1));
-                l.pick("Letter spacing","",picks!(c.weekday_spacing,suite.weekday_spacing;"Compact"=>0,"Balanced"=>1,"Wide"=>2));
+                l.toggle("Lock to screen center", "Keep the weekday centered and click through it in every layout", c.weekday_center, |c| c.suite.weekday_center ^= true);
+                l.pick("Lettering", "", picks!(c.weekday_style,suite.weekday_style;"Open"=>0,"Solid"=>1));
+                l.pick("Letter spacing", "", picks!(c.weekday_spacing,suite.weekday_spacing;"Compact"=>0,"Balanced"=>1,"Wide"=>2));
             }
             l.section("Widget designer");
-            l.toggle("Custom dashboard","Combine three live readouts into one card",c.canvas & 0x8000!=0,|c|c.suite.canvas^=0x8000);
-            if c.canvas&0x8000!=0||l.filter.is_some(){
-                l.pick("Accent","",picks!(c.designer_color,suite.designer_color;"Mint"=>0,"Ice"=>1,"Coral"=>2,"Lilac"=>3));
-                for (i,label) in ["Top","Middle","Bottom"].into_iter().enumerate(){
-                    let options:Vec<_>=["Clock","CPU","RAM","Network","Media","Tasks","Volume","Battery"].into_iter().enumerate().map(|(n,name)|(name.to_string(),c.designer[i]==n as u8,Act::Set(Rc::new(move|cfg|cfg.suite.designer[i]=n as u8)))).collect();
-                    if l.filter.is_none(){l.section(label);l.choose("System","",&options[..4]);l.choose("Personal","",&options[4..]);}
+            l.toggle("Custom dashboard", "Combine three live readouts into one card", c.canvas & 0x8000 != 0, |c| c.suite.canvas ^= 0x8000);
+            if c.canvas & 0x8000 != 0 || l.filter.is_some() {
+                l.pick("Accent", "", picks!(c.designer_color,suite.designer_color;"Mint"=>0,"Ice"=>1,"Coral"=>2,"Lilac"=>3));
+                for (i, label) in ["Top", "Middle", "Bottom"].into_iter().enumerate() {
+                    let options: Vec<_> = ["Clock", "CPU", "RAM", "Network", "Media", "Tasks", "Volume", "Battery"]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(n, name)| (name.to_string(), c.designer[i] == n as u8, Act::Set(Rc::new(move |cfg| cfg.suite.designer[i] = n as u8))))
+                        .collect();
+                    if l.filter.is_none() {
+                        l.section(label);
+                        l.choose("System", "", &options[..4]);
+                        l.choose("Personal", "", &options[4..]);
+                    }
                 }
             }
             l.section("Smooth Cursor");

@@ -74,10 +74,15 @@ impl Shared {
         }
     }
     /// Empty name: the system's own typeface.
-    pub fn trim(&self){
-        let mut widths=self.widths.borrow_mut();
-        if widths.len()>512{widths.clear();widths.shrink_to(256);}
-        if self.formats.borrow().len()>96{self.formats.borrow_mut().clear();}
+    pub fn trim(&self) {
+        let mut widths = self.widths.borrow_mut();
+        if widths.len() > 512 {
+            widths.clear();
+            widths.shrink_to(256);
+        }
+        if self.formats.borrow().len() > 96 {
+            self.formats.borrow_mut().clear();
+        }
     }
     pub fn set_family(&self, name: &str) {
         let sys = name.is_empty() || !self.has_family(name);
@@ -190,7 +195,9 @@ pub struct Bitmap {
 }
 
 impl Bitmap {
-    pub fn release_texture(&self){self.gpu.borrow_mut().take();}
+    pub fn release_texture(&self) {
+        self.gpu.borrow_mut().take();
+    }
     pub fn new(w: u32, h: u32, bgra: Vec<u8>) -> Rc<Bitmap> {
         assert_eq!(bgra.len(), (w * h * 4) as usize);
         Rc::new(Bitmap { w, h, bgra, gpu: RefCell::new(None) })
@@ -374,7 +381,12 @@ impl<'a> Painter<'a> {
             let utf: Vec<u16> = s.encode_utf16().collect();
             let Ok(l) = sh.dwrite.CreateTextLayout(&utf, &f, a.w, a.h) else { return };
             let _ = l.SetTypography(&sh.tabular, DWRITE_TEXT_RANGE { startPosition: 0, length: utf.len() as u32 });
-            self.dc.DrawTextLayout(v2((a.x*self.scale).round()/self.scale, (a.y*self.scale).round()/self.scale), &l, &b, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT | D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            self.dc.DrawTextLayout(
+                v2((a.x * self.scale).round() / self.scale, (a.y * self.scale).round() / self.scale),
+                &l,
+                &b,
+                D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT | D2D1_DRAW_TEXT_OPTIONS_CLIP,
+            );
         }
     }
     pub fn measure(&self, s: &str, size: f32, weight: u16) -> f32 {

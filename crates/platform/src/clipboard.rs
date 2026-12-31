@@ -213,15 +213,17 @@ fn put(format: u32, data: &[u8]) -> bool {
     }
 }
 // The capture window can close before the history reader sees its owner.
-const STUDIO: PCWSTR=w!("SmoothSuite.Capture");
+const STUDIO: PCWSTR = w!("SmoothSuite.Capture");
 pub fn studio_capture() -> bool {
     unsafe { IsClipboardFormatAvailable(RegisterClipboardFormatW(STUDIO)).is_ok() }
 }
-pub fn write_capture(owner:isize,p:&Pixels)->bool{
+pub fn write_capture(owner: isize, p: &Pixels) -> bool {
     unsafe {
-        let Some(_open)=Open::new(owner) else{return false};
-        if EmptyClipboard().is_err() || !put(CF_DIB.0 as u32, &as_dib(p)){return false}
-        let _=put(RegisterClipboardFormatW(STUDIO),&[1]);
+        let Some(_open) = Open::new(owner) else { return false };
+        if EmptyClipboard().is_err() || !put(CF_DIB.0 as u32, &as_dib(p)) {
+            return false;
+        }
+        let _ = put(RegisterClipboardFormatW(STUDIO), &[1]);
         true
     }
 }
@@ -255,8 +257,8 @@ mod tests {
     use super::*;
     #[test]
     fn opaque_capture_preserves_its_pixels_and_size() {
-        let p=Pixels {w:3,h:2,bgra: vec![10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255,130,140,150,255,160,170,180,255]};
-        assert_eq!(dib(&as_dib(&p)),Some(p));
+        let p = Pixels { w: 3, h: 2, bgra: vec![10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255, 130, 140, 150, 255, 160, 170, 180, 255] };
+        assert_eq!(dib(&as_dib(&p)), Some(p));
     }
     #[test]
     fn transparent_pictures_lie_on_white() {

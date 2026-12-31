@@ -2,8 +2,8 @@ use crate::pillar::{Action, Hits};
 use smooth_core::config::Suite;
 use smooth_platform::{image::Pixels, util};
 use std::sync::{
-    Arc, Mutex,
     atomic::{AtomicUsize, Ordering},
+    Arc, Mutex,
 };
 type Icons = std::collections::HashMap<String, Option<Arc<Pixels>>>;
 static IMAGES: std::sync::LazyLock<Mutex<Arc<Icons>>> = std::sync::LazyLock::new(Default::default);
@@ -64,7 +64,11 @@ fn record_icon(active: bool, size: i32) -> &'static Pixels {
                         let glow = (1. - r).max(0.).powi(2);
                         let glint = (1. - (u + 0.28).hypot(v + 0.58)).max(0.).powi(3);
                         let mut color = if active {
-                            if corner(0.255) < 0.13 { [255.; 3] } else { [65. + 35. * top, 16. + 53. * top, 196. + 59. * top] }
+                            if corner(0.255) < 0.13 {
+                                [255.; 3]
+                            } else {
+                                [65. + 35. * top, 16. + 53. * top, 196. + 59. * top]
+                            }
                         } else if r < 0.435 {
                             [59. + 37. * top, 23. + 63. * top, 233. + 22. * top]
                         } else if (r - 0.625).abs() < 0.047 {

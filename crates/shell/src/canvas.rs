@@ -1,18 +1,18 @@
 //! Desktop-only, non-activating cards. No input hooks or desktop reparenting.
-use crate::suite::{self, IslandBuffer, fill};
+use crate::suite::{self, fill, IslandBuffer};
 use smooth_platform::{util, wins};
 use std::{
     sync::atomic::{AtomicBool, Ordering::Relaxed},
     time::{Duration, Instant},
 };
 use windows::{
+    core::w,
     Win32::{
         Foundation::*,
         Graphics::Gdi::*,
         System::SystemInformation::GetLocalTime,
         UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
-    core::w,
 };
 pub static RESET: AtomicBool = AtomicBool::new(false);
 pub static REST: AtomicBool = AtomicBool::new(false);
@@ -93,7 +93,11 @@ impl Game {
         g
     }
     fn won(&self, k: usize) -> bool {
-        if k == 4 { self.bits == 0 } else { self.bits == u16::MAX && self.hide.is_none() }
+        if k == 4 {
+            self.bits == 0
+        } else {
+            self.bits == u16::MAX && self.hide.is_none()
+        }
     }
     fn tap(&mut self, k: usize, i: usize) {
         if i >= 16 || self.won(k) || self.hide.is_some() {
@@ -252,7 +256,11 @@ unsafe fn paint(dc: HDC, k: usize, g: &Game, hist: &[[f32; 2]; 32], phase: f32) 
                         42,
                         21,
                         if g.hover == (x - 74) / 60 {
-                            if x == 134 { INK } else { HOVER }
+                            if x == 134 {
+                                INK
+                            } else {
+                                HOVER
+                            }
                         } else if x == 134 {
                             MINT
                         } else {
@@ -295,7 +303,11 @@ unsafe fn paint(dc: HDC, k: usize, g: &Game, hist: &[[f32; 2]; 32], phase: f32) 
                     43,
                     9,
                     if on {
-                        if k == 4 { accent } else { MINT }
+                        if k == 4 {
+                            accent
+                        } else {
+                            MINT
+                        }
                     } else if g.hover == i as i32 {
                         HOVER
                     } else {
@@ -535,7 +547,11 @@ unsafe fn cursor() -> POINT {
 }
 unsafe fn idle() -> u32 {
     let mut t = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as _, dwTime: 0 };
-    if GetLastInputInfo(&mut t).as_bool() { (windows::Win32::System::SystemInformation::GetTickCount64() as u32).wrapping_sub(t.dwTime) / 1000 } else { 0 }
+    if GetLastInputInfo(&mut t).as_bool() {
+        (windows::Win32::System::SystemInformation::GetTickCount64() as u32).wrapping_sub(t.dwTime) / 1000
+    } else {
+        0
+    }
 }
 fn fingerprint<T: std::hash::Hash + ?Sized>(v: &T) -> u64 {
     use std::hash::Hasher;

@@ -29,10 +29,15 @@ pub fn question(st: &State, id: &str) -> String {
     };
     tr("Uninstall {}?").replace("{}", &name)
 }
-pub const DESKTOP:[&str;8]=["Open desktop folder","New desktop","Take screenshot","Video Studio","Smooth Run","Display settings","Wallpaper Studio","Smooth settings"];
-pub fn menu_order(c:&smooth_core::config::Suite)->[usize;14]{
-    let mut a=c.menu_order;a.sort_unstable();
-    if a==std::array::from_fn(|i|i){c.menu_order}else{std::array::from_fn(|i|i)}
+pub const DESKTOP: [&str; 8] = ["Open desktop folder", "New desktop", "Take screenshot", "Video Studio", "Smooth Run", "Display settings", "Wallpaper Studio", "Smooth settings"];
+pub fn menu_order(c: &smooth_core::config::Suite) -> [usize; 14] {
+    let mut a = c.menu_order;
+    a.sort_unstable();
+    if a == std::array::from_fn(|i| i) {
+        c.menu_order
+    } else {
+        std::array::from_fn(|i| i)
+    }
 }
 fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
     let i = |glyph, label: &str, act| Some(Item { glyph, label: label.into(), act, bad: false });
@@ -93,33 +98,42 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
         Menu::File(path) => {
             vec![i(g::WINDOW, tr("Open"), Act::Url(path.clone())), i(g::FOLDER, tr("Show in folder"), Act::Reveal(path.clone())), i(g::COPY, tr("Copy the path"), Act::Copy(path.clone()))]
         }
-        Menu::Desktop => {let mut base=vec![
-            i(g::FOLDER,"Open desktop folder",Act::Url("shell:Desktop".into())),
-            i(g::ADD,"New desktop",Act::NewDesktop),
-            None,
-            i(g::CAMERA,"Take screenshot",Act::Capture(250)),
-            if crate::video::active(){i(g::CLOSE,"Stop recording",Act::Record(false))}else{i(g::PLAY,"Video Studio",Act::Open(What::Settings(Page::Video)))},
-            i(g::PLAY,"Smooth Run",Act::Open(What::Run)),
-            None,
-            i(g::SCREEN,"Display settings",Act::Url("ms-settings:display".into())),
-            i(g::BRUSH,"Wallpaper Studio",Act::Open(What::Settings(Page::Wallpaper))),
-            i(g::SETTINGS,"Smooth settings",Act::Open(What::Settings(Page::General))),
-        ].into_iter().flatten().map(Some).collect::<Vec<_>>();
-            let c=&st.cfg.suite;
-            for raw in &c.shortcuts{
-                let (label,target)=crate::pillar::shortcut(raw);
-                base.push(if target.is_empty(){None}else{i(g::PLAY,&label,Act::Shortcut(target.into()))});
+        Menu::Desktop => {
+            let mut base = vec![
+                i(g::FOLDER, "Open desktop folder", Act::Url("shell:Desktop".into())),
+                i(g::ADD, "New desktop", Act::NewDesktop),
+                None,
+                i(g::CAMERA, "Take screenshot", Act::Capture(250)),
+                if crate::video::active() { i(g::CLOSE, "Stop recording", Act::Record(false)) } else { i(g::PLAY, "Video Studio", Act::Open(What::Settings(Page::Video))) },
+                i(g::PLAY, "Smooth Run", Act::Open(What::Run)),
+                None,
+                i(g::SCREEN, "Display settings", Act::Url("ms-settings:display".into())),
+                i(g::BRUSH, "Wallpaper Studio", Act::Open(What::Settings(Page::Wallpaper))),
+                i(g::SETTINGS, "Smooth settings", Act::Open(What::Settings(Page::General))),
+            ]
+            .into_iter()
+            .flatten()
+            .map(Some)
+            .collect::<Vec<_>>();
+            let c = &st.cfg.suite;
+            for raw in &c.shortcuts {
+                let (label, target) = crate::pillar::shortcut(raw);
+                base.push(if target.is_empty() { None } else { i(g::PLAY, &label, Act::Shortcut(target.into())) });
             }
-            let mut result=Vec::new();
-            for k in menu_order(c){
-                if k!=7 && c.menu_hidden&(1<<k)!=0{continue}
-                if let Some(entry)=base[k].take(){
-                    if matches!(k,2|5)&&!result.is_empty(){result.push(None)}
+            let mut result = Vec::new();
+            for k in menu_order(c) {
+                if k != 7 && c.menu_hidden & (1 << k) != 0 {
+                    continue;
+                }
+                if let Some(entry) = base[k].take() {
+                    if matches!(k, 2 | 5) && !result.is_empty() {
+                        result.push(None)
+                    }
                     result.push(Some(entry));
                 }
             }
             result
-        },
+        }
         Menu::Bar => {
             let mut v = vec![];
             if st.update.newer().is_some() {
@@ -130,8 +144,8 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
                 i(g::APPS, tr("What is on the bar"), Act::Open(What::Settings(Page::Bar))),
                 i(g::UP, tr("Tray icons"), Act::Open(What::Quick(Quick::Overflow))),
                 None,
-                if crate::video::active(){i(g::CLOSE,"Stop recording",Act::Record(false))}else{i(g::PLAY,"Video Studio",Act::Open(What::Settings(Page::Video)))},
-                i(g::CAMERA,"Smooth Photos",Act::Photos),
+                if crate::video::active() { i(g::CLOSE, "Stop recording", Act::Record(false)) } else { i(g::PLAY, "Video Studio", Act::Open(What::Settings(Page::Video))) },
+                i(g::CAMERA, "Smooth Photos", Act::Photos),
                 i(g::PLAY, "Smooth Run", Act::Open(What::Run)),
                 i(g::SPEED, tr("Task Manager"), Act::Url("taskmgr.exe".into())),
                 i(g::RESTART, tr("Restart Explorer"), Act::RestartExplorer),
@@ -199,7 +213,9 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
 }
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, m: &Menu) -> (f32, f32) {
-    if matches!(m, Menu::ConfirmPower(_)) { return (324.0_f32.min(ctx.w - 24.0), 126.0); }
+    if matches!(m, Menu::ConfirmPower(_)) {
+        return (324.0_f32.min(ctx.w - 24.0), 126.0);
+    }
     let v = items(st, ctx.monitor, m);
     let w = v.iter().flatten().map(|i| sh.measure(&i.label, 13.0, if i.glyph == QUESTION { 600 } else { 400 }, None).0 - if i.glyph == QUESTION { 28.0 } else { 0.0 });
     let w = w.fold(120.0, f32::max).min(320.0);
@@ -207,7 +223,9 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, m: &Menu) -> (f32, f32) {
 }
 
 pub fn draw(ui: &mut Ui, m: &Menu) {
-    if !ui.st.cfg.suite.palette_sync {ui.c=crate::desktools::palette(ui.c,&ui.st.cfg.look.component[1]);}
+    if !ui.st.cfg.suite.palette_sync {
+        ui.c = crate::desktools::palette(ui.c, &ui.st.cfg.look.component[1]);
+    }
     let c = ui.c;
     if let Menu::ConfirmPower(action) = m {
         let (title, description, label, glyph) = match action {

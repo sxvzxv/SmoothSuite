@@ -2,11 +2,11 @@
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
+use windows::core::w;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::w;
 
 static BEAT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 pub fn pulse() -> f32 {

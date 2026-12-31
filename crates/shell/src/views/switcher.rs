@@ -60,7 +60,7 @@ pub fn draw(ui: &mut Ui) {
         let (x, y) = cell(i, st.switch.len(), cols);
         let r = rect(left + x * w, a.y + y * h, w, h).inset(4.0, 4.0);
         let on = i == st.selected;
-        ui.p.fill(r,16.,if on{c.accent.alpha(0.16)}else{c.text.alpha(0.045)});
+        ui.p.fill(r, 16., if on { c.accent.alpha(0.16) } else { c.text.alpha(0.045) });
         if on {
             ui.out.ring = Some((r, 16.0));
         }
@@ -71,9 +71,9 @@ pub fn draw(ui: &mut Ui) {
         ui.picture(&IconRef::App(id.clone()), t.cut_left(18.0).center(17.0, 17.0));
         t.cut_left(7.0);
         if i < 9 {
-            let key=t.cut_right(26.).center(21.,20.);
-            ui.p.fill(key,5.,if on{c.accent}else{c.track});
-            ui.center(&(i + 1).to_string(),key,11.,600,if on{c.on_accent}else{c.dim});
+            let key = t.cut_right(26.).center(21., 20.);
+            ui.p.fill(key, 5., if on { c.accent } else { c.track });
+            ui.center(&(i + 1).to_string(), key, 11., 600, if on { c.on_accent } else { c.dim });
         }
         ui.text(&win.title, t, 13.0, if on { 600 } else { 500 }, if on { c.text } else { c.dim });
         let shot = rect(r.x + 7.0, r.y + 37.0, r.w - 14.0, r.h - 44.0);
@@ -91,7 +91,7 @@ mod tests {
     use super::*;
     #[test]
     fn minimized_windows_have_a_picture_too() {
-        let _lock=crate::WINDOWS_GRAPHICS_TEST.lock().unwrap();
+        let _lock = crate::WINDOWS_GRAPHICS_TEST.lock().unwrap();
         use windows::Win32::System::WinRT::*;
         // The compositor wants one on its thread.
         let queue = DispatcherQueueOptions { dwSize: size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA };
@@ -117,14 +117,16 @@ mod tests {
         assert_eq!(shown, [1, 2]);
         drop(gfx);
         drop(st);
-        let shutdown=_queue.ShutdownQueueAsync().unwrap();
-        let start=std::time::Instant::now();
-        unsafe{
+        let shutdown = _queue.ShutdownQueueAsync().unwrap();
+        let start = std::time::Instant::now();
+        unsafe {
             use windows::Win32::UI::WindowsAndMessaging::*;
-            let mut msg=MSG::default();
-            while shutdown.Status().unwrap().0==0{
-                assert!(start.elapsed().as_secs()<4);
-                while PeekMessageW(&mut msg,None,0,0,PM_REMOVE).as_bool(){DispatchMessageW(&msg);}
+            let mut msg = MSG::default();
+            while shutdown.Status().unwrap().0 == 0 {
+                assert!(start.elapsed().as_secs() < 4);
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    DispatchMessageW(&msg);
+                }
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }

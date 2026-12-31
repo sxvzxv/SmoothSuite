@@ -13,20 +13,39 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Blocks, so call it on its own thread.
-pub fn file()->Option<String>{select(0)}
-pub fn select(kind:u8) -> Option<String> {
+pub fn file() -> Option<String> {
+    select(0)
+}
+pub fn select(kind: u8) -> Option<String> {
     unsafe {
         CoUninitialize();
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL).ok()?;
-        let name = HSTRING::from(if kind==0{tr("Picture")}else{"Supported files"});
+        let name = HSTRING::from(if kind == 0 { tr("Picture") } else { "Supported files" });
         if (20..=23).contains(&kind) {
-            d.SetTitle(match kind{20=>w!("Compress a file to ZIP"),21=>w!("Compress a folder to ZIP"),22=>w!("Compress a video to MP4"),_=>w!("Verify a ZIP archive")}).ok()?;
+            d.SetTitle(match kind {
+                20 => w!("Compress a file to ZIP"),
+                21 => w!("Compress a folder to ZIP"),
+                22 => w!("Compress a video to MP4"),
+                _ => w!("Verify a ZIP archive"),
+            })
+            .ok()?;
         }
-        if kind==21 {
+        if kind == 21 {
             d.SetOptions(d.GetOptions().ok()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
         } else {
-        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: match kind{0=>w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp"),1=>w!("*.pdf"),7=>w!("*.json"),22=>w!("*.mp4;*.m4v;*.mov;*.avi;*.mkv;*.wmv;*.webm;*.mts;*.m2ts;*.3gp"),23=>w!("*.zip"),_=>w!("*.*")} }]).ok()?;
+            d.SetFileTypes(&[COMDLG_FILTERSPEC {
+                pszName: PCWSTR(name.as_ptr()),
+                pszSpec: match kind {
+                    0 => w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp"),
+                    1 => w!("*.pdf"),
+                    7 => w!("*.json"),
+                    22 => w!("*.mp4;*.m4v;*.mov;*.avi;*.mkv;*.wmv;*.webm;*.mts;*.m2ts;*.3gp"),
+                    23 => w!("*.zip"),
+                    _ => w!("*.*"),
+                },
+            }])
+            .ok()?;
         }
         d.Show(None).ok()?;
         d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(smooth_platform::util::take)

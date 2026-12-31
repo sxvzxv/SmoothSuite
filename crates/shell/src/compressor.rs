@@ -5,15 +5,15 @@ use std::{
     path::{Path, PathBuf},
 };
 use windows::{
-    Win32::{Storage::FileSystem::MoveFileW, UI::WindowsAndMessaging::*},
     core::HSTRING,
+    Win32::{Storage::FileSystem::MoveFileW, UI::WindowsAndMessaging::*},
 };
-use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
+use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 use smooth_platform::util;
 use std::time::{Duration, Instant};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::UI::Shell::{CLSID_ProgressDialog, IProgressDialog};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -401,8 +401,8 @@ fn video(src: &Path, dst: &Path, limit: u64, size: u64, ui: &mut Progress) -> Re
         }
         ui.stage(&format!("Encoding {} × {} · under {} · pass {attempt}/3", v.Width()?, v.Height()?, units(limit)), 1000)?;
         use std::sync::{
-            Arc,
             atomic::{AtomicU64, Ordering},
+            Arc,
         };
         let percent = Arc::new(AtomicU64::new(0));
         let value = percent.clone();

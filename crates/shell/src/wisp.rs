@@ -52,7 +52,11 @@ impl Monitor {
     }
     pub fn value(&self, mem: bool) -> u8 {
         let i = (self.next + HISTORY - 1) % HISTORY;
-        if mem { self.memory[i] } else { self.cpu[i] }
+        if mem {
+            self.memory[i]
+        } else {
+            self.cpu[i]
+        }
     }
     pub fn graph(&self, mem: bool) -> [f32; HISTORY] {
         let values = if mem { &self.memory } else { &self.cpu };

@@ -364,7 +364,9 @@ impl App {
         os::privacy::watch(a.link.post(Msg::InUse));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         a.refresh_apps();
-        if !run.hands_off && !run.trial { a.after(Tick::Efficiency, 15000); }
+        if !run.hands_off && !run.trial {
+            a.after(Tick::Efficiency, 15000);
+        }
         a.wallpaper();
         a.power();
         let now = Instant::now();
@@ -498,7 +500,9 @@ impl App {
             }
         }
         self.check_focus();
-        if !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop) { crate::pillar::sync(&self.st); }
+        if !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop) {
+            crate::pillar::sync(&self.st);
+        }
         self.demand();
         crate::uia::publish(self);
     }
@@ -508,19 +512,21 @@ impl App {
         self.game || self.st.cfg.games.gaming_mode
     }
     fn update_gaming(&self) {
-        if self.run.trial || self.run.hands_off { return; }
-        if !self.gaming(){
+        if self.run.trial || self.run.hands_off {
+            return;
+        }
+        if !self.gaming() {
             crate::suite::configure(&self.st.cfg.suite);
             crate::stars::enable(self.st.cfg.bar.stars);
             return;
         }
         let mut suite = self.st.cfg.suite.clone();
-        suite.canvas=0;
-        suite.pointer_fx=0;
+        suite.canvas = 0;
+        suite.pointer_fx = 0;
         suite.pointer_profiles.clear();
-        suite.snap_edges=false;
-        suite.island=false;
-        suite.events=false;
+        suite.snap_edges = false;
+        suite.island = false;
+        suite.events = false;
         crate::suite::configure(&suite);
         crate::stars::enable(false);
     }
@@ -532,16 +538,24 @@ impl App {
             _ => None,
         };
         let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Disk | Island::Network);
-        let dashboard=matches!(self.panel(),Some(What::Settings(Page::General | Page::Performance | Page::Transfers | Page::Tuning | Page::Radar | Page::Clean)));
+        let dashboard = matches!(self.panel(), Some(What::Settings(Page::General | Page::Performance | Page::Transfers | Page::Tuning | Page::Radar | Page::Clean)));
         let monitor = bar && self.st.cfg.bar.wisp && self.st.cfg.bar.wisp_monitor != 0;
-        let stats = monitor || dashboard || (!self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop)) || widget.is_some_and(|i| measured(&i)) || bar && !self.st.cfg.bar.wisp && self.st.cfg.bar.order.iter().any(measured);
+        let stats = monitor
+            || dashboard
+            || (!self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop))
+            || widget.is_some_and(|i| measured(&i))
+            || bar && !self.st.cfg.bar.wisp && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
             // Real numbers as soon as possible: the processor's load needs two looks.
             self.after(
                 Tick::Stats,
                 if self.st.cpu.len() < 2 {
                     250
-                } else if monitor && self.st.cfg.bar.wisp_interval == 1 || dashboard || widget.is_some() || !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop) {
+                } else if monitor && self.st.cfg.bar.wisp_interval == 1
+                    || dashboard
+                    || widget.is_some()
+                    || !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) && wins::desktop_visible(self.st.cfg.suite.keep_desktop)
+                {
                     1000
                 } else {
                     2000
@@ -568,8 +582,11 @@ impl App {
             self.at(Tick::Pill, t);
         }
         // Live audio levels are useful even with Windows UI animations disabled.
-        let dance = self.visible && !self.gaming() && playing && (self.screens.iter().any(|s| s.has_wave()) || (self.st.cfg.suite.island && self.st.cfg.suite.island_wave && wins::desktop_visible(self.st.cfg.suite.keep_desktop)));
-        let player = if self.panel()==Some(&What::Settings(Page::Audio)){Some(String::new())}else{self.st.track.as_ref().filter(|_| dance).map(|t| t.app.clone())};
+        let dance = self.visible
+            && !self.gaming()
+            && playing
+            && (self.screens.iter().any(|s| s.has_wave()) || (self.st.cfg.suite.island && self.st.cfg.suite.island_wave && wins::desktop_visible(self.st.cfg.suite.keep_desktop)));
+        let player = if self.panel() == Some(&What::Settings(Page::Audio)) { Some(String::new()) } else { self.st.track.as_ref().filter(|_| dance).map(|t| t.app.clone()) };
         if player != self.listening {
             self.listening = player.clone();
             if let Some(app) = player {
@@ -595,12 +612,12 @@ impl App {
                 self.after(Tick::Efficiency, 30 * 60 * 1000);
             }
             Tick::Minute => {
-                let days=self.st.cfg.suite.clipboard_days;
-                if days>0 {
-                    let cutoff=util::now()-86400*i64::from(days);
-                    let expired:Vec<_>=self.st.stash.items.iter().filter(|i|!i.pinned && i.at<cutoff).map(|i|i.id).collect();
-                    if !expired.is_empty(){
-                        let gone=expired.into_iter().flat_map(|id|self.st.stash.remove(id)).collect();
+                let days = self.st.cfg.suite.clipboard_days;
+                if days > 0 {
+                    let cutoff = util::now() - 86400 * i64::from(days);
+                    let expired: Vec<_> = self.st.stash.items.iter().filter(|i| !i.pinned && i.at < cutoff).map(|i| i.id).collect();
+                    if !expired.is_empty() {
+                        let gone = expired.into_iter().flat_map(|id| self.st.stash.remove(id)).collect();
                         self.forget_pictures(gone);
                     }
                 }
@@ -617,7 +634,9 @@ impl App {
                 self.dirty |= topic::TIMER | if self.shown.panel.as_ref().is_some_and(|p| p.what == What::Home) { topic::MEDIA } else { 0 };
             }
             Tick::Stats => {
-                if self.panel()==Some(&What::Settings(Page::Radar)){ crate::extras::radar(); }
+                if self.panel() == Some(&What::Settings(Page::Radar)) {
+                    crate::extras::radar();
+                }
                 let widget = match self.shown.panel.as_ref().map(|p| &p.what) {
                     Some(What::Widget(i)) => Some(*i),
                     _ => None,
@@ -682,14 +701,19 @@ impl App {
                     self.look_around();
                 }
             }
-            Tick::GameArt=>{
-                if self.panel()==Some(&What::Settings(Page::Library)){
-                    self.dirty|=topic::VIEW;
-                    if let Some((_,at,on))=&self.st.library_hover{
-                        if at.elapsed().as_millis()<190 {self.after(Tick::GameArt,16);}
-                        else if !on{self.st.library_hover=None;}
+            Tick::GameArt => {
+                if self.panel() == Some(&What::Settings(Page::Library)) {
+                    self.dirty |= topic::VIEW;
+                    if let Some((_, at, on)) = &self.st.library_hover {
+                        if at.elapsed().as_millis() < 190 {
+                            self.after(Tick::GameArt, 16);
+                        } else if !on {
+                            self.st.library_hover = None;
+                        }
                     }
-                }else{self.st.library_hover=None}
+                } else {
+                    self.st.library_hover = None
+                }
             }
             Tick::Hop => self.hop(),
             Tick::Switcher => self.open_switcher(),
@@ -776,12 +800,16 @@ impl App {
                         self.st.results.clear();
                         self.st.accent_disc.take();
                         let keep = self.st.pins().to_vec();
-                        self.st.icons.borrow_mut().retain(|k, _| k.starts_with("tray:") || keep.contains(k)
-                            || self.st.tasks.iter().any(|t| t.id == *k) || self.st.cfg.bar.icons.values().any(|icon| icon == k));
+                        self.st
+                            .icons
+                            .borrow_mut()
+                            .retain(|k, _| k.starts_with("tray:") || keep.contains(k) || self.st.tasks.iter().any(|t| t.id == *k) || self.st.cfg.bar.icons.values().any(|icon| icon == k));
                     }
                     self.gfx.shared.trim();
                     if self.st.cfg.suite.memory_saver {
-                        for image in self.st.icons.borrow().values().flatten(){image.release_texture();}
+                        for image in self.st.icons.borrow().values().flatten() {
+                            image.release_texture();
+                        }
                     }
                     self.gfx.trim();
                     util::give_back();
@@ -1004,13 +1032,13 @@ impl App {
         match m {
             Msg::VideoDone(result) => {
                 self.dirty |= topic::VIEW | topic::CLOCK;
-                let (title,body,link)=match result{
-                    Ok(path)=>("Recording saved",path.clone(),Some(path)),
-                    Err(err)=>("Recording failed",err,None)
+                let (title, body, link) = match result {
+                    Ok(path) => ("Recording saved", path.clone(), Some(path)),
+                    Err(err) => ("Recording failed", err, None),
                 };
-                self.toast(notify::Note{id:0,app:"Video Studio".into(),aumid:"Smooth.Video".into(),title:title.into(),body,at:util::now(),face:None,link});
+                self.toast(notify::Note { id: 0, app: "Video Studio".into(), aumid: "Smooth.Video".into(), title: title.into(), body, at: util::now(), face: None, link });
             }
-            Msg::Pillar(action) => crate::pillar::dispatch(self,action),
+            Msg::Pillar(action) => crate::pillar::dispatch(self, action),
             Msg::CanvasPower(action, x, y) => {
                 let monitor = util::monitor_at(x, y);
                 if let Some(screen) = self.screen(monitor) {
@@ -1034,22 +1062,22 @@ impl App {
                     }
                     None => st.cover = None,
                 }
-                if let Some(song)=t.as_ref().filter(|song|song.playing && st.track.as_ref().is_some_and(|old|old.title!=song.title)) {
-                    crate::suite::notice(format!("♫  {}",song.title));
+                if let Some(song) = t.as_ref().filter(|song| song.playing && st.track.as_ref().is_some_and(|old| old.title != song.title)) {
+                    crate::suite::notice(format!("♫  {}", song.title));
                 }
                 st.track = t;
                 self.dirty |= topic::MEDIA;
             }
             Msg::Levels(v) => {
-                let analyzing=self.listening.as_deref()==Some("");
+                let analyzing = self.listening.as_deref() == Some("");
                 let playing = analyzing || st.track.as_ref().is_some_and(|t| t.playing);
                 let Some(v) = active_levels(self.listening.is_some(), playing, v) else { return };
                 let v = meter_heights(v, st.sound.volume, st.sound.muted);
                 crate::stars::beat(v[0]);
                 // The settings panel is more expensive to paint than the isolated taskbar meter.
-                if analyzing && (self.last_spectrum.elapsed()>=Duration::from_millis(80) || v==[0.;os::audio::BANDS] && v!=st.levels) {
-                    self.dirty|=topic::SOUND;
-                    self.last_spectrum=Instant::now();
+                if analyzing && (self.last_spectrum.elapsed() >= Duration::from_millis(80) || v == [0.; os::audio::BANDS] && v != st.levels) {
+                    self.dirty |= topic::SOUND;
+                    self.last_spectrum = Instant::now();
                 }
                 st.levels = v;
                 crate::suite::levels(v);
@@ -1063,7 +1091,9 @@ impl App {
                 let mine = matches!(&self.grab, crate::input::Grab::Slide(Slide::Volume | Slide::App(_), ..));
                 if !mine && st.sound != s {
                     let turned = st.sound.device == s.device && (st.sound.volume, st.sound.muted) != (s.volume, s.muted);
-                    if turned {crate::suite::notice(if s.muted{"Muted".into()}else{format!("Volume   {:.0}%",s.volume*100.)});}
+                    if turned {
+                        crate::suite::notice(if s.muted { "Muted".into() } else { format!("Volume   {:.0}%", s.volume * 100.) });
+                    }
                     st.sound = s;
                     self.dirty |= topic::SOUND;
                     if turned && self.bubble.1.volume(Instant::now()) {
@@ -1101,7 +1131,9 @@ impl App {
                 for screen in &self.screens {
                     screen.update_band(&self.st.cfg.bar);
                 }
-                if !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) { self.demand(); }
+                if !self.gaming() && (self.st.cfg.suite.island || self.st.cfg.suite.canvas & 0x8002 != 0) {
+                    self.demand();
+                }
                 self.tray_foreground(false);
                 if self.game {
                     self.after(Tick::Windows, 40);
@@ -1146,7 +1178,7 @@ impl App {
             Msg::Icon(k, p) => {
                 // Whatever is still in use will be asked for again.
                 if st.icons.borrow().len() > (if st.cfg.suite.memory_saver { 256 } else { 500 }) {
-                    st.icons.borrow_mut().retain(|k, _| k.starts_with("tray:") || st.tasks.iter().any(|t|t.id==*k));
+                    st.icons.borrow_mut().retain(|k, _| k.starts_with("tray:") || st.tasks.iter().any(|t| t.id == *k));
                 }
                 st.icons.borrow_mut().insert(k, p.map(|p| Bitmap::new(p.w, p.h, p.bgra)));
                 self.dirty |= topic::ICONS;
@@ -1173,18 +1205,35 @@ impl App {
             Msg::AppsChanged => {
                 self.apps_changed(1200);
             }
-            Msg::Leftover(name,folder)=>{if st.leftovers.len()>=32{st.leftovers.remove(0);}st.leftovers.push((name,folder));self.dirty|=topic::VIEW;}
-            Msg::ThemeFile(Err(e))=>self.say("Theme error",&e),
-            Msg::ThemeFile(Ok(None))=>self.say("Theme exported","Documents / Smooth Themes"),
-            Msg::ThemeFile(Ok(Some(data)))=>{
-                type ThemeData=(smooth_core::config::Look,bool,bool,u32,u8,u32);
-                match serde_json::from_str::<ThemeData>(&data){
-                    Ok((look,glass,reduced,tempo,curve,speed)) if look.font.len()<128 && !look.font.contains('\0') && look.component.iter().all(|x|x.is_empty()||Color::parse(x).is_some())=>{
-                        self.set(|c|{c.look=look;c.suite.island_glass=glass;c.suite.reduced=reduced;c.suite.tempo=tempo.clamp(40,200);c.suite.island_curve=curve.min(2);c.suite.island_speed=speed.clamp(40,200);});
-                        for (i,name) in self.st.cfg.look.component.iter().enumerate(){self.st.drafts.insert(Field::Component(i),TextBox::new(name));}
-                        self.say("Theme imported","Appearance updated");
+            Msg::Leftover(name, folder) => {
+                if st.leftovers.len() >= 32 {
+                    st.leftovers.remove(0);
+                }
+                st.leftovers.push((name, folder));
+                self.dirty |= topic::VIEW;
+            }
+            Msg::ThemeFile(Err(e)) => self.say("Theme error", &e),
+            Msg::ThemeFile(Ok(None)) => self.say("Theme exported", "Documents / Smooth Themes"),
+            Msg::ThemeFile(Ok(Some(data))) => {
+                type ThemeData = (smooth_core::config::Look, bool, bool, u32, u8, u32);
+                match serde_json::from_str::<ThemeData>(&data) {
+                    Ok((look, glass, reduced, tempo, curve, speed))
+                        if look.font.len() < 128 && !look.font.contains('\0') && look.component.iter().all(|x| x.is_empty() || Color::parse(x).is_some()) =>
+                    {
+                        self.set(|c| {
+                            c.look = look;
+                            c.suite.island_glass = glass;
+                            c.suite.reduced = reduced;
+                            c.suite.tempo = tempo.clamp(40, 200);
+                            c.suite.island_curve = curve.min(2);
+                            c.suite.island_speed = speed.clamp(40, 200);
+                        });
+                        for (i, name) in self.st.cfg.look.component.iter().enumerate() {
+                            self.st.drafts.insert(Field::Component(i), TextBox::new(name));
+                        }
+                        self.say("Theme imported", "Appearance updated");
                     }
-                    _=>self.say("Invalid theme","Choose a Smooth theme JSON file")
+                    _ => self.say("Invalid theme", "Choose a Smooth theme JSON file"),
                 }
             }
             Msg::Uninstalled(_, name, Err(e)) => self.say(&format!("{}: {name}", tr("That did not work")), &e),
@@ -1329,13 +1378,19 @@ impl App {
         let accent = accent.unwrap_or(self.st.accent);
         self.motion = Motion {
             style: if cfg.look.style == MotionStyle::Calm { Style::Calm } else { Style::Springy },
-            speed: Speed::Percent(cfg.suite.tempo * match cfg.look.speed {
-                MotionSpeed::Relaxed => 72, MotionSpeed::Normal => 100, MotionSpeed::Snappy => 140,
-            } / 100),
+            speed: Speed::Percent(
+                cfg.suite.tempo
+                    * match cfg.look.speed {
+                        MotionSpeed::Relaxed => 72,
+                        MotionSpeed::Normal => 100,
+                        MotionSpeed::Snappy => 140,
+                    }
+                    / 100,
+            ),
             reduced: !sys.animations || cfg.suite.reduced,
         };
         self.st.pal = Palette::new(dark, accent, cfg.look.tint);
-        self.st.pal.rim.a=(self.st.pal.rim.a*[0.,1.,2.][cfg.look.border.min(2) as usize]).min(1.);
+        self.st.pal.rim.a = (self.st.pal.rim.a * [0., 1., 2.][cfg.look.border.min(2) as usize]).min(1.);
         if Color::parse(&cfg.look.accent).is_some() {
             let pal = &mut self.st.pal;
             pal.accent = accent.alpha(cfg.look.accent_opacity);
@@ -1343,7 +1398,7 @@ impl App {
             pal.on_accent = if visible.contrast(Color::BLACK) > visible.contrast(Color::WHITE) { Color::BLACK } else { Color::WHITE };
         }
         winrust_common::style::set_suite_corner(cfg.look.corner);
-        crate::tools::sync_theme(if cfg.suite.palette_sync {self.st.pal} else {crate::desktools::palette(self.st.pal,&cfg.look.component[3])},&cfg.look.font);
+        crate::tools::sync_theme(if cfg.suite.palette_sync { self.st.pal } else { crate::desktools::palette(self.st.pal, &cfg.look.component[3]) }, &cfg.look.font);
     }
     /// Without transparency in Windows there is nothing to blur.
     fn solid(&self) -> bool {
@@ -1468,12 +1523,18 @@ impl App {
         let suite = &self.st.cfg.suite;
         let active = on && !self.run.hands_off;
         keys::DESKTOP_MENU.store(active && suite.desktop_menu, Relaxed);
-        keys::REWIND.store(suite.rewind,Relaxed);
+        keys::REWIND.store(suite.rewind, Relaxed);
         keys::VIDEO.store(!self.run.trial && !self.run.hands_off && suite.video_keys, Relaxed);
         keys::STUDIO.store(active && suite.capture, Relaxed);
         keys::PRINT.store(active && suite.print, Relaxed);
         keys::SPOTLIGHT.store(active && suite.spotlight, Relaxed);
-        if keys::VIDEO.load(Relaxed) || keys::DESKTOP_MENU.load(Relaxed) || win_only || alt_tab || on && (g.win_key || g.media_keys || clips) || active && (suite.capture || suite.print || suite.spotlight) {
+        if keys::VIDEO.load(Relaxed)
+            || keys::DESKTOP_MENU.load(Relaxed)
+            || win_only
+            || alt_tab
+            || on && (g.win_key || g.media_keys || clips)
+            || active && (suite.capture || suite.print || suite.spotlight)
+        {
             keys::start(self.link.post(Msg::Key));
         } else {
             keys::stop();
@@ -1779,10 +1840,13 @@ impl App {
     /// Open a panel. `from`: what it belongs to; found out when not given.
     pub fn open(&mut self, what: What, monitor: Option<isize>, from: Option<Rect>) {
         match &what {
-            What::Settings(Page::Radar)=>crate::extras::radar(),
-            What::Settings(Page::Timeline) if self.st.cfg.search.recent=>jobs::recent(&self.link),
-            What::Settings(Page::Library)=>{self.st.library_hover=None;self.refresh_apps()},
-            _=>{}
+            What::Settings(Page::Radar) => crate::extras::radar(),
+            What::Settings(Page::Timeline) if self.st.cfg.search.recent => jobs::recent(&self.link),
+            What::Settings(Page::Library) => {
+                self.st.library_hover = None;
+                self.refresh_apps()
+            }
+            _ => {}
         }
         self.clear_tray_menu();
         self.close_menu();
@@ -1860,7 +1924,7 @@ impl App {
     }
     /// Have ready what a panel is going to show.
     fn prepare(&mut self, w: &What) {
-        let watch = matches!(w, What::Quick(Quick::Sound)|What::Settings(Page::Audio));
+        let watch = matches!(w, What::Quick(Quick::Sound) | What::Settings(Page::Audio));
         let _ = self.to.audio.send(audio::Cmd::Watch(watch));
         match w {
             What::Start => {
@@ -1911,13 +1975,21 @@ impl App {
             }
             What::Settings(_) => {
                 let c = &self.st.cfg;
-                for (i,name) in c.look.component.iter().enumerate(){self.st.drafts.insert(Field::Component(i),TextBox::new(name));}
-                for (i,name) in c.suite.shortcuts.iter().enumerate(){self.st.drafts.insert(Field::Shortcut(i),TextBox::new(name));}
-                for (i,name) in c.suite.tab_names.iter().enumerate(){self.st.drafts.insert(Field::IslandName(i),TextBox::new(name));}
+                for (i, name) in c.look.component.iter().enumerate() {
+                    self.st.drafts.insert(Field::Component(i), TextBox::new(name));
+                }
+                for (i, name) in c.suite.shortcuts.iter().enumerate() {
+                    self.st.drafts.insert(Field::Shortcut(i), TextBox::new(name));
+                }
+                for (i, name) in c.suite.tab_names.iter().enumerate() {
+                    self.st.drafts.insert(Field::IslandName(i), TextBox::new(name));
+                }
                 for (f, t) in [(Field::Name, &c.general.name), (Field::Font, &c.look.font), (Field::Github, &c.feeds.github)] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
-                if matches!(w,What::Settings(Page::Find)){self.set_field(Some(Field::FindSettings));}
+                if matches!(w, What::Settings(Page::Find)) {
+                    self.set_field(Some(Field::FindSettings));
+                }
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
             }
@@ -1933,7 +2005,9 @@ impl App {
         self.close_menu();
         self.shown.tip = None;
         let Some(p) = self.shown.panel.take() else { return };
-        if p.what == What::Run { self.st.drafts.remove(&Field::Run); }
+        if p.what == What::Run {
+            self.st.drafts.remove(&Field::Run);
+        }
         if p.what == What::Switcher {
             self.clear_switch();
         }
@@ -2033,7 +2107,9 @@ impl App {
         }
         if !self.quiet() {
             if let Some(window) = self.st.notification_window(&n) {
-                if self.st.request_attention(window, Instant::now()) { self.dirty |= topic::APPS; }
+                if self.st.request_attention(window, Instant::now()) {
+                    self.dirty |= topic::APPS;
+                }
             }
         }
         // The agents of T3 Code are told about by `agents`, which knows the thread.
@@ -2050,7 +2126,9 @@ impl App {
                 return;
             }
         }
-        if self.st.cfg.suite.island_notifications && !self.quiet() { crate::suite::notice(format!("Notification · {}",n.app)); }
+        if self.st.cfg.suite.island_notifications && !self.quiet() {
+            crate::suite::notice(format!("Notification · {}", n.app));
+        }
         if self.st.cfg.alerts.in_pill && !self.quiet() {
             self.st.toast = Some(Toast { note: n, until: Instant::now() + secs, to: To::Sender });
             self.dirty |= topic::NOTES;
@@ -2308,7 +2386,13 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
-        if was.suite.palette_sync != now.suite.palette_sync || was.look != now.look || was.general.language != now.general.language || was.suite.tempo != now.suite.tempo || was.suite.reduced != now.suite.reduced || was.suite.quality != now.suite.quality {
+        if was.suite.palette_sync != now.suite.palette_sync
+            || was.look != now.look
+            || was.general.language != now.general.language
+            || was.suite.tempo != now.suite.tempo
+            || was.suite.reduced != now.suite.reduced
+            || was.suite.quality != now.suite.quality
+        {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
             }
@@ -2383,8 +2467,13 @@ impl App {
         }
         if was.look != now.look || was.bar.stars != now.bar.stars || was.suite != now.suite || was.games.gaming_mode != now.games.gaming_mode {
             self.update_gaming();
-            if was.suite.rewind!=now.suite.rewind && !self.run.trial && !self.run.hands_off {crate::video::rewind::configure(now.suite.rewind,self.link.clone());self.dirty |= topic::CLOCK;}
-            for screen in &self.screens {screen.update_band(&self.st.cfg.bar);}
+            if was.suite.rewind != now.suite.rewind && !self.run.trial && !self.run.hands_off {
+                crate::video::rewind::configure(now.suite.rewind, self.link.clone());
+                self.dirty |= topic::CLOCK;
+            }
+            for screen in &self.screens {
+                screen.update_band(&self.st.cfg.bar);
+            }
             self.demand();
         }
         if was.suite != now.suite && !self.run.trial && !self.run.hands_off {
@@ -2466,7 +2555,13 @@ pub fn start(run: Run) -> Result<()> {
     // For dragging things onto the bar.
     unsafe { windows::Win32::System::Ole::OleInitialize(None)? };
     let mut app = App::new(run)?;
-    if !app.run.trial && !app.run.hands_off { crate::pillar::sync(&app.st); crate::suite::start(&app.st.cfg.suite,app.link.clone()); app.update_gaming(); app.take_keys(); crate::video::rewind::configure(app.st.cfg.suite.rewind,app.link.clone()); }
+    if !app.run.trial && !app.run.hands_off {
+        crate::pillar::sync(&app.st);
+        crate::suite::start(&app.st.cfg.suite, app.link.clone());
+        app.update_gaming();
+        app.take_keys();
+        crate::video::rewind::configure(app.st.cfg.suite.rewind, app.link.clone());
+    }
     let _wallpaper = crate::stars::start(!app.gaming() && app.st.cfg.bar.stars && !app.run.trial && !app.run.hands_off);
     app.main_loop();
     Ok(())

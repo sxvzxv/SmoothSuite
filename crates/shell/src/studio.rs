@@ -72,7 +72,7 @@ unsafe fn panel(dc: HDC, area: Area, draw: impl FnOnce(HDC)) {
     }
 }
 pub(crate) unsafe fn type_in(dc: HDC, r: Area, s: &str, size: i32, color: u32, icon: bool, center: bool) {
-    let font=crate::suite::ui_font(size,icon);
+    let font = crate::suite::ui_font(size, icon);
     let old = SelectObject(dc, font.into());
     SetTextColor(dc, COLORREF(color));
     SetBkMode(dc, TRANSPARENT);
@@ -82,7 +82,6 @@ pub(crate) unsafe fn type_in(dc: HDC, r: Area, s: &str, size: i32, color: u32, i
         DrawTextW(dc, &mut buf, &mut rect, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT });
     }
     SelectObject(dc, old);
-
 }
 const INK: u32 = 0xf9f8f7;
 const MUTED: u32 = 0xb7b0ab;
@@ -727,18 +726,20 @@ fn image_space(Area(x, y, w, h): Area) -> Area {
     Area(x + 12, y + 12, (w - 24).max(1), (h - toolbar_size(w).2 - 36).max(1))
 }
 
-pub fn lens(mode:u8){
-    if ACTIVE.swap(true, Ordering::AcqRel){return}
-    smooth_platform::util::thread("Smooth Lens",move||unsafe{
-        let _guard=Reset;
+pub fn lens(mode: u8) {
+    if ACTIVE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    smooth_platform::util::thread("Smooth Lens", move || unsafe {
+        let _guard = Reset;
         std::thread::sleep(Duration::from_millis(280));
-        let _=capture_mode(Suite::default(),None,mode);
+        let _ = capture_mode(Suite::default(), None, mode);
     });
 }
 unsafe fn run(cfg: Suite, existing: Option<Pixels>) -> Option<(Pixels, POINT)> {
-    capture_mode(cfg,existing,0)
+    capture_mode(cfg, existing, 0)
 }
-unsafe fn capture_mode(cfg: Suite, existing: Option<Pixels>,lens:u8) -> Option<(Pixels, POINT)> {
+unsafe fn capture_mode(cfg: Suite, existing: Option<Pixels>, lens: u8) -> Option<(Pixels, POINT)> {
     let before = GetForegroundWindow();
     let editing = existing.is_some();
     let mut copied = None;
@@ -822,13 +823,17 @@ unsafe fn capture_mode(cfg: Suite, existing: Option<Pixels>,lens:u8) -> Option<(
                 // Right-click cancels only an unfinished gesture. Keep completed edits.
                 if e.start.take().is_some() {
                     let _ = ReleaseCapture();
-                    if e.area.is_some() && e.tool != "Crop" { e.edits.pop(); }
+                    if e.area.is_some() && e.tool != "Crop" {
+                        e.edits.pop();
+                    }
                     e.rebuild(&src, &base, full);
                 }
                 e.typing = false;
             }
             WM_RBUTTONDOWN => break,
-            WM_RBUTTONUP | WM_CONTEXTMENU => { redraw = false; }
+            WM_RBUTTONUP | WM_CONTEXTMENU => {
+                redraw = false;
+            }
             WM_PAINT => {
                 let _ = ValidateRect(Some(hwnd), None);
             }
@@ -981,23 +986,25 @@ unsafe fn capture_mode(cfg: Suite, existing: Option<Pixels>,lens:u8) -> Option<(
         if let Some(a) = selected {
             e.area = Some(a);
             if lens != 0 {
-                let result=base.pixels(a).and_then(|p|ocr(&p).ok()).filter(|t|!t.trim().is_empty());
-                let _=ShowWindow(hwnd,SW_HIDE);
-                if let Some(t)=result {
-                    if lens==1 {
-                        let ok=clipboard::write(hwnd.0 as isize,&Clip::Text(t));
-                        crate::suite::notice(if ok{"Text copied"}else{"Clipboard busy"}.into());
+                let result = base.pixels(a).and_then(|p| ocr(&p).ok()).filter(|t| !t.trim().is_empty());
+                let _ = ShowWindow(hwnd, SW_HIDE);
+                if let Some(t) = result {
+                    if lens == 1 {
+                        let ok = clipboard::write(hwnd.0 as isize, &Clip::Text(t));
+                        crate::suite::notice(if ok { "Text copied" } else { "Clipboard busy" }.into());
                     } else {
-                        let service=if lens==2{"Google Search"}else{"Google Translate"};
-                        let excerpt=t.chars().take(400).collect::<String>();
-                        let question=format!("Open this text in {service}?\n\n{excerpt}");
-                        if MessageBoxW(None,&windows::core::HSTRING::from(question),w!("Smooth Lens"),MB_YESNO|MB_DEFBUTTON2)==IDYES {
-                            let q=excerpt.bytes().map(|b|format!("%{b:02X}")).collect::<String>();
-                            let url=if lens==2{format!("https://www.google.com/search?q={q}")}else{format!("https://translate.google.com/?sl=auto&tl=en&text={q}&op=translate")};
+                        let service = if lens == 2 { "Google Search" } else { "Google Translate" };
+                        let excerpt = t.chars().take(400).collect::<String>();
+                        let question = format!("Open this text in {service}?\n\n{excerpt}");
+                        if MessageBoxW(None, &windows::core::HSTRING::from(question), w!("Smooth Lens"), MB_YESNO | MB_DEFBUTTON2) == IDYES {
+                            let q = excerpt.bytes().map(|b| format!("%{b:02X}")).collect::<String>();
+                            let url = if lens == 2 { format!("https://www.google.com/search?q={q}") } else { format!("https://translate.google.com/?sl=auto&tl=en&text={q}&op=translate") };
                             smooth_platform::util::open(&url);
                         }
                     }
-                } else {MessageBoxW(None,w!("No text detected. Check that a Windows OCR language is installed."),w!("Smooth Lens"),MB_OK);}
+                } else {
+                    MessageBoxW(None, w!("No text detected. Check that a Windows OCR language is installed."), w!("Smooth Lens"), MB_OK);
+                }
                 break;
             }
             if !editing && (cfg.auto_copy || cfg.auto_save) {
@@ -1116,27 +1123,31 @@ mod tests {
     use super::*;
     #[test]
     #[ignore]
-    fn right_click_keeps_editor_open(){
-        let worker=std::thread::spawn(||unsafe{
-            let img=Pixels{w:320,h:180,bgra:vec![128;320*180*4]};
-            run(Suite::default(),Some(img));
+    fn right_click_keeps_editor_open() {
+        let worker = std::thread::spawn(|| unsafe {
+            let img = Pixels { w: 320, h: 180, bgra: vec![128; 320 * 180 * 4] };
+            run(Suite::default(), Some(img));
         });
-        unsafe{
-            let mut window=None;
-            for _ in 0..60{
-                if let Ok(h)=FindWindowW(w!("SmoothSuiteCanvas"),w!("Smooth Suite · Screenshot Studio")){
-                    let mut pid=0; GetWindowThreadProcessId(h,Some(&mut pid));
-                    if pid==std::process::id(){window=Some(h);break;}
+        unsafe {
+            let mut window = None;
+            for _ in 0..60 {
+                if let Ok(h) = FindWindowW(w!("SmoothSuiteCanvas"), w!("Smooth Suite · Screenshot Studio")) {
+                    let mut pid = 0;
+                    GetWindowThreadProcessId(h, Some(&mut pid));
+                    if pid == std::process::id() {
+                        window = Some(h);
+                        break;
+                    }
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
-            let h=window.expect("editor window");
-            for m in [WM_RBUTTONDOWN,WM_RBUTTONUP,WM_CONTEXTMENU]{
-                PostMessageW(Some(h),m,WPARAM(0),LPARAM(0)).unwrap();
+            let h = window.expect("editor window");
+            for m in [WM_RBUTTONDOWN, WM_RBUTTONUP, WM_CONTEXTMENU] {
+                PostMessageW(Some(h), m, WPARAM(0), LPARAM(0)).unwrap();
             }
             std::thread::sleep(Duration::from_millis(400));
             assert!(IsWindow(Some(h)).as_bool());
-            PostMessageW(Some(h),WM_CLOSE,WPARAM(0),LPARAM(0)).unwrap();
+            PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)).unwrap();
         }
         worker.join().unwrap();
     }

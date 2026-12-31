@@ -114,7 +114,15 @@ fn serve(send: bool) -> R<()> {
     exchange(lan, local, tls, cert.as_ref(), selected, |page, _| util::open(page), save_received)
 }
 
-fn exchange(lan: TcpListener, local: TcpListener, tls: std::sync::Arc<rustls::ServerConfig>, cert: &[u8], selected: Option<(String, Vec<u8>)>, open: impl FnOnce(&str, &str) -> bool, receive: impl FnOnce(String, &[u8], IpAddr) -> R<()>) -> R<()> {
+fn exchange(
+    lan: TcpListener,
+    local: TcpListener,
+    tls: std::sync::Arc<rustls::ServerConfig>,
+    cert: &[u8],
+    selected: Option<(String, Vec<u8>)>,
+    open: impl FnOnce(&str, &str) -> bool,
+    receive: impl FnOnce(String, &[u8], IpAddr) -> R<()>,
+) -> R<()> {
     let key = format!("/{}", crate::remote::token());
     let pc = format!("/{}", crate::remote::token());
     let addr = lan.local_addr()?;
@@ -189,8 +197,7 @@ fn exchange(lan: TcpListener, local: TcpListener, tls: std::sync::Arc<rustls::Se
             let site = get("sec-fetch-site");
             // The private link is required. Some mobile form submissions omit Origin
             // or send an opaque origin after accepting the local certificate.
-            let same_page = origin == format!("https://{addr}")
-                || matches!(origin, "" | "null") && matches!(site, "" | "same-origin" | "none");
+            let same_page = origin == format!("https://{addr}") || matches!(origin, "" | "null") && matches!(site, "" | "same-origin" | "none");
             if req.method != Some("POST") || !same_page || site == "cross-site" {
                 phone_message(&mut io, "403 Forbidden", "Open the Smooth Transfer link directly and submit the form on that page.");
                 continue;
@@ -209,15 +216,18 @@ fn exchange(lan: TcpListener, local: TcpListener, tls: std::sync::Arc<rustls::Se
                 phone_message(&mut io, "400 Bad Request", "Select one file and try again.");
                 continue;
             };
-            if get("expect").eq_ignore_ascii_case("100-continue")
-                && io.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").and_then(|_| io.flush()).is_err() {
+            if get("expect").eq_ignore_ascii_case("100-continue") && io.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").and_then(|_| io.flush()).is_err() {
                 continue;
             }
             let upload_started = Instant::now();
             let boundary = boundary.trim_matches('"').to_string();
             while data.len() < i + len {
-                if STOP.load(SeqCst) { return Ok(()); }
-                if upload_started.elapsed() > Duration::from_secs(180) { break; }
+                if STOP.load(SeqCst) {
+                    return Ok(());
+                }
+                if upload_started.elapsed() > Duration::from_secs(180) {
+                    break;
+                }
                 let remaining = (i + len - data.len()).min(buf.len());
                 match io.read(&mut buf[..remaining]) {
                     Ok(n) if n > 0 => data.extend_from_slice(&buf[..n]),
@@ -280,18 +290,13 @@ fn file_over_tls() {
     let (tls, cert) = crate::remote::certificate(ip).unwrap();
     let mut roots = rustls::RootCertStore::empty();
     roots.add(cert.clone()).unwrap();
-    let client = Arc::new(
-        rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .unwrap()
-            .with_root_certificates(roots)
-            .with_no_client_auth(),
-    );
+    let client = Arc::new(rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth());
     let lan = TcpListener::bind((ip, 0)).unwrap();
     let addr = lan.local_addr().unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
-    let task =
-        thread::spawn(move || exchange(lan, TcpListener::bind((ip, 0)).unwrap(), tls, cert.as_ref(), Some(("test.bin".into(), vec![69; 123456])), |_, url| tx.send(url.to_owned()).is_ok(), |_, _, _| unreachable!()).unwrap());
+    let task = thread::spawn(move || {
+        exchange(lan, TcpListener::bind((ip, 0)).unwrap(), tls, cert.as_ref(), Some(("test.bin".into(), vec![69; 123456])), |_, url| tx.send(url.to_owned()).is_ok(), |_, _, _| unreachable!()).unwrap()
+    });
     let url = rx.recv_timeout(Duration::from_secs(4)).unwrap();
     let path = url.strip_prefix(&format!("https://{addr}")).unwrap();
     for method in ["GET", "POST"] {
@@ -324,26 +329,37 @@ fn file_over_tls() {
 }
 #[test]
 fn phone_upload_is_acknowledged_before_pc_approval() {
-    use std::{io::BufRead, net::{Ipv4Addr, TcpStream}, sync::{Arc, mpsc}, thread};
+    use std::{
+        io::BufRead,
+        net::{Ipv4Addr, TcpStream},
+        sync::{mpsc, Arc},
+        thread,
+    };
     let ip = Ipv4Addr::LOCALHOST;
     let (tls, cert) = crate::remote::certificate(ip).unwrap();
     let mut roots = rustls::RootCertStore::empty();
     roots.add(cert.clone()).unwrap();
-    let client = Arc::new(rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth());
+    let client = Arc::new(rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth());
     let lan = TcpListener::bind((ip, 0)).unwrap();
     let addr = lan.local_addr().unwrap();
     let (link_tx, link_rx) = mpsc::channel();
     let (permit_tx, permit_rx) = mpsc::channel();
     let server = thread::spawn(move || {
-        exchange(lan, TcpListener::bind((ip, 0)).unwrap(), tls, cert.as_ref(), None,
+        exchange(
+            lan,
+            TcpListener::bind((ip, 0)).unwrap(),
+            tls,
+            cert.as_ref(),
+            None,
             |_, link| link_tx.send(link.to_owned()).is_ok(),
             |name, bytes, _| {
                 assert_eq!(name, "phone.txt");
                 assert_eq!(bytes, b"from phone");
                 permit_rx.recv_timeout(Duration::from_secs(5))?;
                 Ok(())
-            }).unwrap();
+            },
+        )
+        .unwrap();
     });
     let link = link_rx.recv_timeout(Duration::from_secs(4)).unwrap();
     let path = link.strip_prefix(&format!("https://{addr}")).unwrap();
@@ -352,7 +368,12 @@ fn phone_upload_is_acknowledged_before_pc_approval() {
     let tls = rustls::StreamOwned::new(rustls::ClientConnection::new(client, addr.ip().into()).unwrap(), socket);
     let mut reader = std::io::BufReader::new(tls);
     let body = b"--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"phone.txt\"\r\n\r\nfrom phone\r\n--x--\r\n";
-    write!(reader.get_mut(), "POST {path} HTTP/1.1\r\nHost: {addr}\r\nSec-Fetch-Site: same-origin\r\nExpect: 100-continue\r\nContent-Type: multipart/form-data; boundary=x\r\nContent-Length: {}\r\n\r\n", body.len()).unwrap();
+    write!(
+        reader.get_mut(),
+        "POST {path} HTTP/1.1\r\nHost: {addr}\r\nSec-Fetch-Site: same-origin\r\nExpect: 100-continue\r\nContent-Type: multipart/form-data; boundary=x\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    )
+    .unwrap();
     let mut line = String::new();
     reader.read_line(&mut line).unwrap();
     assert_eq!(line, "HTTP/1.1 100 Continue\r\n");

@@ -1,8 +1,8 @@
 use std::{
     collections::BTreeMap,
     sync::{
-        Mutex,
         atomic::{AtomicUsize, Ordering},
+        Mutex,
     },
     time::Instant,
 };

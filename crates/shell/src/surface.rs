@@ -478,7 +478,10 @@ impl Page {
                 let ground = if s.draw == Drawn::Mark { r.h / 2.0 } else { self.ground(cx, r.h) };
                 l.visual.SetCenterPoint(Vector3 { X: r.w / 2.0, Y: ground, Z: 0.0 })?;
             }
-            let alert = |d: &Drawn| match d { Drawn::Alert(_, at) => Some(*at), _ => None };
+            let alert = |d: &Drawn| match d {
+                Drawn::Alert(_, at) => Some(*at),
+                _ => None,
+            };
             let next = alert(&s.draw);
             if (fresh && next.is_some()) || alert(&live.sprite.draw) != next {
                 play::flash(&l.visual.cast()?, !cx.motion.reduced && next.is_some_and(|at| at.elapsed() < Duration::from_secs(2)))?;
@@ -788,7 +791,14 @@ impl Surface {
         Ok(s)
     }
     fn shape(&self, cx: &Cx, r: Rect) -> Shape {
-        Shape { rect: px(r, cx.scale), radius: if cx.st.cfg.bar.wisp && matches!(self.what, What::Island(_)) {0.} else { (views::radius(&self.what,r.h)*[0.45,1.,1.4][cx.st.cfg.look.corner.min(2) as usize]).min(r.h*0.5).min(r.w*0.5)*cx.scale } }
+        Shape {
+            rect: px(r, cx.scale),
+            radius: if cx.st.cfg.bar.wisp && matches!(self.what, What::Island(_)) {
+                0.
+            } else {
+                (views::radius(&self.what, r.h) * [0.45, 1., 1.4][cx.st.cfg.look.corner.min(2) as usize]).min(r.h * 0.5).min(r.w * 0.5) * cx.scale
+            },
+        }
     }
     /// Show `what` at `r`. Paints only when `dirty` touches what is shown.
     pub fn update(&mut self, cx: &Cx, what: &What, r: Rect, dirty: u32, spring: Option<Spring>) -> Result<()> {

@@ -147,7 +147,7 @@ impl PartialEq for Drawn {
         match (self, o) {
             (Drawn::Icon(a, x), Drawn::Icon(b, y)) => Rc::ptr_eq(a, b) && x == y,
             (Drawn::Letter(a), Drawn::Letter(b)) => a == b,
-            (Drawn::Alert(a,x), Drawn::Alert(b,y)) => x == y && a == b,
+            (Drawn::Alert(a, x), Drawn::Alert(b, y)) => x == y && a == b,
             (Drawn::Mark, Drawn::Mark) => true,
             _ => false,
         }
@@ -405,12 +405,12 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Alert(icon, _) => {
-            draw_sprite(p,c,icon,r);
-            let radius=(r.h*0.21).clamp(4.5,7.0);
-            let x=r.right()-radius;
-            let y=r.y+radius;
-            p.circle(x,y,radius,smooth_core::color::rgb(0x1b1821));
-            p.circle(x,y,radius-1.25,smooth_core::color::rgb(0xff384e));
+            draw_sprite(p, c, icon, r);
+            let radius = (r.h * 0.21).clamp(4.5, 7.0);
+            let x = r.right() - radius;
+            let y = r.y + radius;
+            p.circle(x, y, radius, smooth_core::color::rgb(0x1b1821));
+            p.circle(x, y, radius - 1.25, smooth_core::color::rgb(0xff384e));
         }
         // Four drops around a point.
         Drawn::Mark => {

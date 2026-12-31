@@ -139,8 +139,13 @@ impl App {
                         self.drag_app(n, x, y);
                     }
                     (Slot::Bar(Island::Pill | Island::Media), None) | (Slot::Bar(Island::Status), Some(_))
-                        if !self.st.cfg.bar.edge.upright() && !self.st.cfg.bar.wisp && far > ISLAND_DRAG && self.shown.panel.is_none() && self.st.pill() == Pill::Media
-                            && (matches!(*slot, Slot::Bar(Island::Pill | Island::Media)) || drag.as_deref() == Some("media")) => {
+                        if !self.st.cfg.bar.edge.upright()
+                            && !self.st.cfg.bar.wisp
+                            && far > ISLAND_DRAG
+                            && self.shown.panel.is_none()
+                            && self.st.pill() == Pill::Media
+                            && (matches!(*slot, Slot::Bar(Island::Pill | Island::Media)) || drag.as_deref() == Some("media")) =>
+                    {
                         let (origin, place) = (*slot, *place);
                         self.hide_tip();
                         self.squeeze(n, origin, false);
@@ -149,7 +154,9 @@ impl App {
                         self.set(|c| c.bar.media_dock = MediaDock::Center);
                         self.drag_island(n, Island::Pill, x);
                     }
-                    (Slot::Bar(i), None) if !self.st.cfg.bar.edge.upright() && !self.st.cfg.bar.wisp && far > ISLAND_DRAG && !matches!(i, Island::Pill | Island::Media) && self.shown.panel.is_none() => {
+                    (Slot::Bar(i), None)
+                        if !self.st.cfg.bar.edge.upright() && !self.st.cfg.bar.wisp && far > ISLAND_DRAG && !matches!(i, Island::Pill | Island::Media) && self.shown.panel.is_none() =>
+                    {
                         let i = *i;
                         let place = *place;
                         self.hide_tip();
@@ -176,7 +183,7 @@ impl App {
             }
             Grab::Slide(s, r, thick) => {
                 let (s, r, thick) = (s.clone(), *r, *thick);
-                self.slide(&s, r, thick, x,y);
+                self.slide(&s, r, thick, x, y);
             }
             Grab::Text(f, slot) => {
                 let (f, slot) = (*f, *slot);
@@ -267,15 +274,27 @@ impl App {
             }
         }
         let spot = hit.and_then(|(_, s, p)| self.screens[n].spot(s, p?)).map(|(s, _)| s.clone());
-        if self.panel()==Some(&What::Settings(Page::Library))&&!self.motion.reduced {
-            let id=spot.as_ref().and_then(|s|if let Act::App(id)=&s.act{Some(id.clone())}else{None});
-            if let Some(id)=id{self.st.library_hover=Some((id,Instant::now(),true));}
-            else if let Some((_,time,hot))=&mut self.st.library_hover{if *hot{*time=Instant::now();*hot=false;}}
-            if self.st.library_hover.is_some(){self.after(Tick::GameArt,1);}
+        if self.panel() == Some(&What::Settings(Page::Library)) && !self.motion.reduced {
+            let id = spot.as_ref().and_then(|s| if let Act::App(id) = &s.act { Some(id.clone()) } else { None });
+            if let Some(id) = id {
+                self.st.library_hover = Some((id, Instant::now(), true));
+            } else if let Some((_, time, hot)) = &mut self.st.library_hover {
+                if *hot {
+                    *time = Instant::now();
+                    *hot = false;
+                }
+            }
+            if self.st.library_hover.is_some() {
+                self.after(Tick::GameArt, 1);
+            }
         }
         let peek = match (hit, self.panel(), spot.as_ref()) {
             (Some((_, Slot::Pop, _)), Some(What::Windows(_)), Some(s)) if self.st.cfg.bar.peek_windows => {
-                if let Act::Window(h) = s.act { Some(h) } else { None }
+                if let Act::Window(h) = s.act {
+                    Some(h)
+                } else {
+                    None
+                }
             }
             _ => None,
         };
@@ -411,7 +430,7 @@ impl App {
         self.grab = match (&spot.act, button) {
             (Act::Slide(s), Button::Left) => {
                 let thick = spot.r.h > 26.0;
-                self.slide(s, r, thick, x,y);
+                self.slide(s, r, thick, x, y);
                 Grab::Slide(s.clone(), r, thick)
             }
             (Act::Field(f), Button::Left) => {
@@ -454,7 +473,10 @@ impl App {
 
     fn release(&mut self, h: isize, button: Button, sx: i32, sy: i32) {
         let Some(n) = self.index(h) else {
-            if win::owns_capture(h) { win::capture(None); self.let_go(); }
+            if win::owns_capture(h) {
+                win::capture(None);
+                self.let_go();
+            }
             return;
         };
         if matches!(self.grab, Grab::Window) {
@@ -512,9 +534,14 @@ impl App {
             Grab::Island(i) => {
                 if i == Island::Pill {
                     let screen = &self.screens[n];
-                    let right = screen.island(Island::Status).filter(|_| self.st.cfg.bar.status_right)
-                        .map_or(screen.ctx.w - 100.0, |r| r.x - 12.0);
-                    let dock = if x >= right { MediaDock::Right } else if x <= 120.0 { MediaDock::Left } else { MediaDock::Center };
+                    let right = screen.island(Island::Status).filter(|_| self.st.cfg.bar.status_right).map_or(screen.ctx.w - 100.0, |r| r.x - 12.0);
+                    let dock = if x >= right {
+                        MediaDock::Right
+                    } else if x <= 120.0 {
+                        MediaDock::Left
+                    } else {
+                        MediaDock::Center
+                    };
                     self.set(|c| c.bar.media_dock = dock);
                 }
                 self.shown.held = None;
@@ -564,9 +591,9 @@ impl App {
         }
     }
 
-    fn slide(&mut self, s: &Slide, r: Rect, thick: bool, x: f32,y:f32) {
+    fn slide(&mut self, s: &Slide, r: Rect, thick: bool, x: f32, y: f32) {
         if *s == Slide::AccentWheel {
-            self.st.picker.position((x-r.cx())*2./r.w,(y-r.cy())*2./r.h);
+            self.st.picker.position((x - r.cx()) * 2. / r.w, (y - r.cy()) * 2. / r.h);
             self.update_picker();
             return;
         }
@@ -604,10 +631,10 @@ impl App {
                 }
             }
             Slide::AccentWheel | Slide::AccentBrightness | Slide::AccentOpacity | Slide::AccentSaturation => {
-                self.st.picker.adjust(s,v);
+                self.st.picker.adjust(s, v);
                 self.update_picker();
             }
-            Slide::ClipSeconds => self.set(|c| c.suite.clip_seconds = 1+(299.*v).round() as u32),
+            Slide::ClipSeconds => self.set(|c| c.suite.clip_seconds = 1 + (299. * v).round() as u32),
             Slide::Tempo => self.set(|c| c.suite.tempo = 50 + (v * 150.).round() as u32),
             Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
             Slide::BarHeight => self.set(|c| c.bar.height = (34.0 + 30.0 * v).round()),
@@ -658,7 +685,9 @@ impl App {
             return;
         }
         let dock = self.st.cfg.bar.status_right || self.st.merged_media();
-        if dock && i == Island::Status { return; }
+        if dock && i == Island::Status {
+            return;
+        }
         self.shown.held = Some((i, x));
         self.dirty |= topic::VIEW;
         // The first island to the right of the pointer comes after it.
@@ -715,7 +744,7 @@ impl App {
     fn home_field(&self) -> Option<Field> {
         match self.panel()? {
             What::Start => Some(Field::Search),
-            What::Settings(Page::Find)=>Some(Field::FindSettings),
+            What::Settings(Page::Find) => Some(Field::FindSettings),
             What::Run => Some(Field::Run),
             What::Clips => Some(Field::Clips),
             _ => None,
@@ -831,9 +860,9 @@ impl App {
             return;
         }
         if self.st.field.is_none() {
-            if c.is_alphanumeric() && matches!(self.panel(),Some(What::Settings(p)) if !matches!(p,Page::Find|Page::Accent)){
+            if c.is_alphanumeric() && matches!(self.panel(),Some(What::Settings(p)) if !matches!(p,Page::Find|Page::Accent)) {
                 self.st.drafts.remove(&Field::FindSettings);
-                self.open(What::Settings(Page::Find),None,None);
+                self.open(What::Settings(Page::Find), None, None);
             }
             self.set_field(self.home_field());
         }
@@ -845,8 +874,8 @@ impl App {
     }
     /// The text of a field is different now.
     fn update_picker(&mut self) {
-        self.st.picker.valid=true;
-        self.st.drafts.insert(Field::AccentHex,smooth_core::edit::TextBox::new(&self.st.picker.color().hex().to_uppercase()));
+        self.st.picker.valid = true;
+        self.st.drafts.insert(Field::AccentHex, smooth_core::edit::TextBox::new(&self.st.picker.color().hex().to_uppercase()));
         self.dirty |= topic::EDIT;
     }
     pub fn edited(&mut self, f: Field) {
@@ -857,12 +886,12 @@ impl App {
                 self.dirty |= topic::SEARCH;
             }
             Field::AccentHex => {
-                let text=self.st.draft(f).to_owned();
+                let text = self.st.draft(f).to_owned();
                 self.st.picker.read_hex(&text);
                 self.dirty |= topic::EDIT;
             }
             Field::Town => self.later(Tick::Towns, 350),
-            Field::CompressionLimit|Field::LibraryQuery|Field::TimelineQuery|Field::DockSearch|Field::FindSettings=>self.dirty|=topic::VIEW,
+            Field::CompressionLimit | Field::LibraryQuery | Field::TimelineQuery | Field::DockSearch | Field::FindSettings => self.dirty |= topic::VIEW,
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
             _ => {}
@@ -884,15 +913,21 @@ impl App {
         let menu = self.shown.menu.is_some();
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
-            VK_F | VK_K if ctrl&&!menu&&matches!(self.panel(),Some(What::Settings(_)))=>{
-                if self.panel()!=Some(&What::Settings(Page::Find)){self.open(What::Settings(Page::Find),None,None);}
-                self.set_field(Some(Field::FindSettings));return
+            VK_F | VK_K if ctrl && !menu && matches!(self.panel(), Some(What::Settings(_))) => {
+                if self.panel() != Some(&What::Settings(Page::Find)) {
+                    self.open(What::Settings(Page::Find), None, None);
+                }
+                self.set_field(Some(Field::FindSettings));
+                return;
             }
             VK_ESCAPE if menu => return self.close_menu(),
-            VK_ESCAPE if self.panel()==Some(&What::Settings(Page::Accent)) => return self.open(What::Settings(Page::Look),None,None),
+            VK_ESCAPE if self.panel() == Some(&What::Settings(Page::Accent)) => return self.open(What::Settings(Page::Look), None, None),
             VK_ESCAPE => {
                 match self.st.field {
-                    Some(f) if !self.st.draft(f).is_empty() && matches!(f, Field::Search | Field::Filter | Field::Clips | Field::FindSettings | Field::DockSearch | Field::LibraryQuery | Field::TimelineQuery) => {
+                    Some(f)
+                        if !self.st.draft(f).is_empty()
+                            && matches!(f, Field::Search | Field::Filter | Field::Clips | Field::FindSettings | Field::DockSearch | Field::LibraryQuery | Field::TimelineQuery) =>
+                    {
                         self.st.drafts.insert(f, TextBox::default());
                         self.dirty |= topic::EDIT;
                         self.edited(f);
@@ -1132,15 +1167,15 @@ impl App {
             }
         };
         match k {
-            Key::DesktopMenu(sx,sy) => {
-                let id=util::monitor_at(sx,sy);
-                if let Some(screen)=self.screen(id) {
-                    let (x,y)=screen.desktop_point(sx,sy);
+            Key::DesktopMenu(sx, sy) => {
+                let id = util::monitor_at(sx, sy);
+                if let Some(screen) = self.screen(id) {
+                    let (x, y) = screen.desktop_point(sx, sy);
                     self.close(false);
-                    self.open_menu(What::Menu(Menu::Desktop),id,x,y);
+                    self.open_menu(What::Menu(Menu::Desktop), id, x, y);
                 }
             }
-            Key::Replay=>crate::video::rewind::save(),
+            Key::Replay => crate::video::rewind::save(),
             Key::Record(timed) => self.video_toggle(timed),
             Key::Studio => crate::studio::launch(self.st.cfg.suite.clone(), 0, if self.st.cfg.alerts.shots { self.st.cfg.alerts.seconds } else { 0 }),
             Key::Win => toggle(self, What::Start, true),
@@ -1217,7 +1252,9 @@ impl App {
         self.close(false);
         let palette = self.st.pal;
         util::thread("open", move || {
-            if !crate::tools::open(program, palette) { util::run(program, "", false); }
+            if !crate::tools::open(program, palette) {
+                util::run(program, "", false);
+            }
         });
     }
     fn choose(&mut self, by: isize) {

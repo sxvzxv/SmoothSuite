@@ -25,7 +25,7 @@ pub fn launch(n: u8) {
         9 => crate::parcel::stop(),
         10 => util::reveal(&util::data_dir().join("Notes.md").to_string_lossy()),
         11 => util::thread("Smooth Clean", review),
-        12 => crate::canvas::EDIT.store(true,Relaxed),
+        12 => crate::canvas::EDIT.store(true, Relaxed),
         _ => {}
     }
 }

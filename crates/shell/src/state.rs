@@ -79,9 +79,29 @@ pub enum Menu {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
-    Canvas, Library, Timeline, Radar, Snap, Clean,
-    Find, Dock, Readouts, Workshop, Transfers, Uninstaller, Customize, Tuning, Storage, Audio,
-    Studio, Video, Performance, Wallpaper, Other, Utilities, Accent,
+    Canvas,
+    Library,
+    Timeline,
+    Radar,
+    Snap,
+    Clean,
+    Find,
+    Dock,
+    Readouts,
+    Workshop,
+    Transfers,
+    Uninstaller,
+    Customize,
+    Tuning,
+    Storage,
+    Audio,
+    Studio,
+    Video,
+    Performance,
+    Wallpaper,
+    Other,
+    Utilities,
+    Accent,
     General,
     Look,
     Bar,
@@ -96,7 +116,43 @@ pub enum Page {
     About,
 }
 impl Page {
-    pub const ALL: [Page; 35] = [Page::Canvas, Page::Library, Page::Timeline, Page::Radar, Page::Snap, Page::Clean, Page::Find, Page::Dock, Page::Readouts, Page::Workshop, Page::Transfers, Page::Uninstaller, Page::Customize, Page::Storage, Page::Audio, Page::Video, Page::Tuning, Page::Accent, Page::General, Page::Performance, Page::Studio, Page::Wallpaper, Page::Utilities, Page::Other, Page::Look, Page::Bar, Page::AppsWindows, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 35] = [
+        Page::Canvas,
+        Page::Library,
+        Page::Timeline,
+        Page::Radar,
+        Page::Snap,
+        Page::Clean,
+        Page::Find,
+        Page::Dock,
+        Page::Readouts,
+        Page::Workshop,
+        Page::Transfers,
+        Page::Uninstaller,
+        Page::Customize,
+        Page::Storage,
+        Page::Audio,
+        Page::Video,
+        Page::Tuning,
+        Page::Accent,
+        Page::General,
+        Page::Performance,
+        Page::Studio,
+        Page::Wallpaper,
+        Page::Utilities,
+        Page::Other,
+        Page::Look,
+        Page::Bar,
+        Page::AppsWindows,
+        Page::Home,
+        Page::Search,
+        Page::Alerts,
+        Page::Keys,
+        Page::Ai,
+        Page::Feeds,
+        Page::Privacy,
+        Page::About,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -109,8 +165,14 @@ pub enum Tab {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Field {
-    CompressionLimit, FindSettings, DockSearch, LibraryQuery, TimelineQuery,
-    Component(usize), IslandName(usize), Shortcut(usize),
+    CompressionLimit,
+    FindSettings,
+    DockSearch,
+    LibraryQuery,
+    TimelineQuery,
+    Component(usize),
+    IslandName(usize),
+    Shortcut(usize),
     Run,
     AccentHex,
     Search,
@@ -194,9 +256,16 @@ pub enum Act {
     Window(isize),
     ShowDesktop,
     NewDesktop,
-    LyricsFolder, ThemeSlot(usize,bool), ThemeFile(bool), DeskTool(u8), Compress(crate::compressor::Job), Transfer(std::time::Instant,Option<bool>), Shortcut(String),
+    LyricsFolder,
+    ThemeSlot(usize, bool),
+    ThemeFile(bool),
+    DeskTool(u8),
+    Compress(crate::compressor::Job),
+    Transfer(std::time::Instant, Option<bool>),
+    Shortcut(String),
     AudioCmd(os::audio::Cmd),
-    ScanDisk(String), ScanSpeed,
+    ScanDisk(String),
+    ScanSpeed,
     Remote,
     Capture(u64),
     Photos,
@@ -214,7 +283,8 @@ pub enum Act {
     TimerStop,
     Tab(Tab),
     WispNotifications,
-    Extra(u8), Arrange(isize,u32,u8),
+    Extra(u8),
+    Arrange(isize, u32, u8),
     /// Copy it and put it where the user was writing.
     Paste(u64),
     StashCopy(u64),
@@ -390,7 +460,7 @@ pub struct State {
     pub now: i64,
     pub user: String,
 
-    pub leftovers:Vec<(String,String)>,
+    pub leftovers: Vec<(String, String)>,
     pub apps: Vec<os::apps::App>,
     pub wins: Vec<os::wins::Win>,
     /// Window → app id.
@@ -466,7 +536,7 @@ pub struct State {
     pub selected: usize,
     pub screen_day: i64,
     pub wifi_ask: Option<String>,
-    pub library_hover: Option<(String,Instant,bool)>,
+    pub library_hover: Option<(String, Instant, bool)>,
     pub switch: Vec<isize>,
     pub monitor: isize,
     /// The main one of the screens with a bar.
@@ -486,7 +556,8 @@ impl State {
             accent,
             now,
             user: String::new(),
-            leftovers:vec![],apps: vec![],
+            leftovers: vec![],
+            apps: vec![],
             wins: vec![],
             owner: Default::default(),
             names: Default::default(),
@@ -550,7 +621,7 @@ impl State {
             selected: 0,
             screen_day: 0,
             wifi_ask: None,
-            library_hover:None,
+            library_hover: None,
             switch: vec![],
             monitor: 0,
             main: 0,
@@ -600,7 +671,9 @@ impl State {
         app.or_else(|| self.apps.iter().find(|a| !name.is_empty() && a.name == *name)).map_or(id, |a| &a.id).clone()
     }
     pub fn app_name(&self, id: &str) -> String {
-        if id == "epic:Fortnite" { return "Fortnite".into(); }
+        if id == "epic:Fortnite" {
+            return "Fortnite".into();
+        }
         if let Some(a) = self.app(id) {
             return a.name.clone();
         }
@@ -694,7 +767,9 @@ impl State {
                         && (name.eq_ignore_ascii_case("Discord") || t.id.eq_ignore_ascii_case("com.squirrel.Discord.Discord"))
             })
         })?;
-        if task.windows.contains(&self.active) || self.cfg.alerts.muted.contains(&task.id) { return None; }
+        if task.windows.contains(&self.active) || self.cfg.alerts.muted.contains(&task.id) {
+            return None;
+        }
         task.windows.first().copied()
     }
 
@@ -740,20 +815,20 @@ mod tests {
     use super::*;
     #[test]
     fn discord_badge_repeats_and_clears_on_focus() {
-        let mut st = State::new(Config::default(), os::util::SystemLook { dark:true, transparency:true, animations:true, h24:true, language:"en", accent:None });
-        st.tasks.push(Task { id:"com.squirrel.Discord.Discord".into(), windows:vec![42], pinned:true });
-        let n = os::notify::Note { id:1, app:"Discord".into(), aumid:"discord.exe".into(), title:String::new(), body:String::new(), at:0, face:None, link:None };
-        assert_eq!(st.notification_window(&n),Some(42));
-        let now=Instant::now();
-        assert!(st.request_attention(42,now));
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        st.tasks.push(Task { id: "com.squirrel.Discord.Discord".into(), windows: vec![42], pinned: true });
+        let n = os::notify::Note { id: 1, app: "Discord".into(), aumid: "discord.exe".into(), title: String::new(), body: String::new(), at: 0, face: None, link: None };
+        assert_eq!(st.notification_window(&n), Some(42));
+        let now = Instant::now();
+        assert!(st.request_attention(42, now));
         assert!(st.alert(&st.tasks[0]));
-        assert!(!st.request_attention(42,now+Duration::from_millis(50)));
-        assert!(st.request_attention(42,now+Duration::from_secs(2)));
-        st.active=42;
+        assert!(!st.request_attention(42, now + Duration::from_millis(50)));
+        assert!(st.request_attention(42, now + Duration::from_secs(2)));
+        st.active = 42;
         st.attention.remove(&42);
         assert!(!st.alert(&st.tasks[0]));
-        assert_eq!(st.notification_window(&n),None);
-        assert!(!st.request_attention(42,now+Duration::from_secs(4)));
+        assert_eq!(st.notification_window(&n), None);
+        assert!(!st.request_attention(42, now + Duration::from_secs(4)));
     }
     #[test]
     fn a_second_screen_shows_what_is_on_it() {

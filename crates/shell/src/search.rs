@@ -66,10 +66,16 @@ pub fn island_pin(st: &State, id: &str) -> (char, &'static str, Act) {
             pins.retain(|app| app != &id);
         } else if !pins.contains(&id) {
             pins.push(id.clone());
-            if c.suite.dock_mode == 0 { c.suite.dock_mode = 1; }
+            if c.suite.dock_mode == 0 {
+                c.suite.dock_mode = 1;
+            }
         }
     }));
-    if pinned { (g::UNPIN, "Unpin from Island", action) } else { (g::PIN, "Pin to Island", action) }
+    if pinned {
+        (g::UNPIN, "Unpin from Island", action)
+    } else {
+        (g::PIN, "Pin to Island", action)
+    }
 }
 
 pub fn with_app(st: &State, id: &str) -> [Vec<(char, &'static str, Act)>; 3] {
@@ -111,24 +117,54 @@ pub fn file_hit(f: &smooth_platform::files::Hit) -> Hit {
 }
 
 /// Everything that can be answered at once. Files arrive later, from `file_hit`.
-fn convert(q:&str)->Option<String>{
-    let input=q.to_ascii_lowercase();
-    let mut parts=input.split_whitespace();
-    let number=parts.next()?.parse::<f64>().ok()?;
-    let from=parts.next()?;
-    if !matches!(parts.next()?, "in"|"to"){return None}
-    let to=parts.next()?;
-    if parts.next().is_some(){return None}
-    let unit=|s:&str|Some(match s{
-        "km"=>(0,1000.),"mi"|"miles"=>(0,1609.344),"m"=>(0,1.),"cm"=>(0,0.01),"ft"=>(0,0.3048),"in"=>(0,0.0254),
-        "kg"=>(1,1.),"g"=>(1,0.001),"lb"|"lbs"=>(1,0.45359237),
-        "gb"=>(2,1e9),"mb"=>(2,1e6),"kb"=>(2,1e3),"gib"=>(2,1073741824.),"mib"=>(2,1048576.),
-        "h"=>(3,3600.),"min"=>(3,60.),"s"=>(3,1.),"ms"=>(3,0.001),_=>return None});
-    let result=match (from,to){
-        ("c","f")=>number*1.8+32.,("f","c")=>(number-32.)/1.8,
-        _=>{let (i,a)=unit(from)?;let(j,b)=unit(to)?;if i!=j{return None} number*a/b}
+fn convert(q: &str) -> Option<String> {
+    let input = q.to_ascii_lowercase();
+    let mut parts = input.split_whitespace();
+    let number = parts.next()?.parse::<f64>().ok()?;
+    let from = parts.next()?;
+    if !matches!(parts.next()?, "in" | "to") {
+        return None;
+    }
+    let to = parts.next()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    let unit = |s: &str| {
+        Some(match s {
+            "km" => (0, 1000.),
+            "mi" | "miles" => (0, 1609.344),
+            "m" => (0, 1.),
+            "cm" => (0, 0.01),
+            "ft" => (0, 0.3048),
+            "in" => (0, 0.0254),
+            "kg" => (1, 1.),
+            "g" => (1, 0.001),
+            "lb" | "lbs" => (1, 0.45359237),
+            "gb" => (2, 1e9),
+            "mb" => (2, 1e6),
+            "kb" => (2, 1e3),
+            "gib" => (2, 1073741824.),
+            "mib" => (2, 1048576.),
+            "h" => (3, 3600.),
+            "min" => (3, 60.),
+            "s" => (3, 1.),
+            "ms" => (3, 0.001),
+            _ => return None,
+        })
     };
-    result.is_finite().then(||format!("{} {to}",calc::show(result)))
+    let result = match (from, to) {
+        ("c", "f") => number * 1.8 + 32.,
+        ("f", "c") => (number - 32.) / 1.8,
+        _ => {
+            let (i, a) = unit(from)?;
+            let (j, b) = unit(to)?;
+            if i != j {
+                return None;
+            }
+            number * a / b
+        }
+    };
+    result.is_finite().then(|| format!("{} {to}", calc::show(result)))
 }
 pub fn results(st: &State, query: &str) -> Vec<Hit> {
     let q = query.trim();
@@ -136,14 +172,14 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
         return vec![];
     }
     let mut v = vec![];
-    if let Some(value)=convert(q){
-        v.push(hit(&value,q,IconRef::Glyph(g::CALC),tr("Result"),Act::Copy(value.clone()),1000));
+    if let Some(value) = convert(q) {
+        v.push(hit(&value, q, IconRef::Glyph(g::CALC), tr("Result"), Act::Copy(value.clone()), 1000));
     }
-    if let Some(term)=q.strip_prefix("clip "){
-        if st.cfg.feeds.clipboard && !term.is_empty(){
-            for id in st.stash.find(term,smooth_core::stash::Sort::All).into_iter().take(6){
-                if let Some(item)=st.stash.get(id){
-                    v.push(hit(&item.line(),tr("Clipboard"),IconRef::Glyph(g::PASTE),tr("Clipboard"),Act::StashCopy(id),980));
+    if let Some(term) = q.strip_prefix("clip ") {
+        if st.cfg.feeds.clipboard && !term.is_empty() {
+            for id in st.stash.find(term, smooth_core::stash::Sort::All).into_iter().take(6) {
+                if let Some(item) = st.stash.get(id) {
+                    v.push(hit(&item.line(), tr("Clipboard"), IconRef::Glyph(g::PASTE), tr("Clipboard"), Act::StashCopy(id), 980));
                 }
             }
         }
@@ -169,18 +205,18 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
     }
     let commands = [
         ("Settings", g::SETTINGS, Act::Open(What::Settings(Page::General))),
-        ("Smooth Suite",g::HOME,Act::Open(What::Settings(Page::General))),
-        ("Smooth Photos",g::CAMERA,Act::Photos),
-        ("Video Studio",g::PLAY,Act::Open(What::Settings(Page::Video))),
-        ("Screenshot Studio",g::CAMERA,Act::Open(What::Settings(Page::Studio))),
-        ("Smooth Audio",g::SPEAKER,Act::Open(What::Settings(Page::Audio))),
-        ("Smooth Storage",g::PASTE,Act::Open(What::Settings(Page::Storage))),
-        ("Smooth Remote",g::CAST,Act::Open(What::Settings(Page::Utilities))),
-        ("Appearance",g::PICKER,Act::Open(What::Settings(Page::Look))),
-        ("Performance",g::SPEED,Act::Open(What::Settings(Page::Tuning))),
-        ("Dynamic Island",g::CPU,Act::Open(What::Settings(Page::Performance))),
-        ("Wallpaper Studio",g::PICTURE,Act::Open(What::Settings(Page::Wallpaper))),
-        ("Audio mixer",g::SPEAKER,Act::Open(What::Quick(Quick::Sound))),
+        ("Smooth Suite", g::HOME, Act::Open(What::Settings(Page::General))),
+        ("Smooth Photos", g::CAMERA, Act::Photos),
+        ("Video Studio", g::PLAY, Act::Open(What::Settings(Page::Video))),
+        ("Screenshot Studio", g::CAMERA, Act::Open(What::Settings(Page::Studio))),
+        ("Smooth Audio", g::SPEAKER, Act::Open(What::Settings(Page::Audio))),
+        ("Smooth Storage", g::PASTE, Act::Open(What::Settings(Page::Storage))),
+        ("Smooth Remote", g::CAST, Act::Open(What::Settings(Page::Utilities))),
+        ("Appearance", g::PICKER, Act::Open(What::Settings(Page::Look))),
+        ("Performance", g::SPEED, Act::Open(What::Settings(Page::Tuning))),
+        ("Dynamic Island", g::CPU, Act::Open(What::Settings(Page::Performance))),
+        ("Wallpaper Studio", g::PICTURE, Act::Open(What::Settings(Page::Wallpaper))),
+        ("Audio mixer", g::SPEAKER, Act::Open(What::Quick(Quick::Sound))),
         ("Lock", g::LOCK, Act::Session(Session::Lock)),
         ("Sleep", g::MOON, Act::Session(Session::Sleep)),
         ("Restart", g::RESTART, Act::Session(Session::Restart)),
@@ -246,10 +282,10 @@ mod tests {
         st
     }
     #[test]
-    fn units_do_not_cross_dimensions(){
-        assert_eq!(convert("32 F to C").as_deref(),Some("0 c"));
-        assert_eq!(convert("2 km in m").as_deref(),Some("2000 m"));
-        assert_eq!(convert("1 kg to m"),None);
+    fn units_do_not_cross_dimensions() {
+        assert_eq!(convert("32 F to C").as_deref(), Some("0 c"));
+        assert_eq!(convert("2 km in m").as_deref(), Some("2000 m"));
+        assert_eq!(convert("1 kg to m"), None);
     }
     #[test]
     fn the_obvious_answer_comes_first() {

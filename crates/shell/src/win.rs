@@ -356,8 +356,7 @@ pub fn peek_window() -> Result<isize> {
 
 pub fn place_peek(window: isize, below: isize, bounds: smooth_core::Rect) {
     unsafe {
-        let _ = SetWindowPos(hwnd(window), Some(hwnd(below)), bounds.x as i32, bounds.y as i32, bounds.w as i32, bounds.h as i32,
-            SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        let _ = SetWindowPos(hwnd(window), Some(hwnd(below)), bounds.x as i32, bounds.y as i32, bounds.w as i32, bounds.h as i32, SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 }
 
@@ -443,7 +442,9 @@ pub fn focus(h: isize) {
         let old = GetWindowLongW(target, GWL_EXSTYLE);
         let _ = SetWindowLongW(target, GWL_EXSTYLE, old & !(WS_EX_NOACTIVATE.0 as i32));
         winrust_common::fg::force(target.0);
-        if GetForegroundWindow() == target { let _ = SetFocus(Some(target)); }
+        if GetForegroundWindow() == target {
+            let _ = SetFocus(Some(target));
+        }
         let _ = SetWindowLongW(target, GWL_EXSTYLE, old);
     }
 }

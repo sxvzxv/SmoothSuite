@@ -38,24 +38,32 @@ pub mod rewind;
 mod sound;
 static BUSY: AtomicBool = AtomicBool::new(false);
 static STOP: AtomicBool = AtomicBool::new(false);
-static PAUSED: AtomicBool=AtomicBool::new(false);
-static FILE:Mutex<Option<PathBuf>>=Mutex::new(None);
-static SECONDS:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
-pub fn badge()->Option<String>{
-    if !active(){return None}
-    let n=SECONDS.load(SeqCst);
-    let name=if PAUSED.load(SeqCst){"Paused"}else{"Recording"};
-    Some(format!("{name}  {:02}:{:02} · Click for controls",n/60,n%60))
+static PAUSED: AtomicBool = AtomicBool::new(false);
+static FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+static SECONDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub fn badge() -> Option<String> {
+    if !active() {
+        return None;
+    }
+    let n = SECONDS.load(SeqCst);
+    let name = if PAUSED.load(SeqCst) { "Paused" } else { "Recording" };
+    Some(format!("{name}  {:02}:{:02} · Click for controls", n / 60, n % 60))
 }
-pub fn status()->Option<(u64,bool,Option<u64>)>{
-    if !active(){return None}
-    let size=FILE.lock().unwrap().as_ref().and_then(|p|p.metadata().ok()).map(|m|m.len());
-    Some((SECONDS.load(SeqCst),PAUSED.load(SeqCst),size))
+pub fn status() -> Option<(u64, bool, Option<u64>)> {
+    if !active() {
+        return None;
+    }
+    let size = FILE.lock().unwrap().as_ref().and_then(|p| p.metadata().ok()).map(|m| m.len());
+    Some((SECONDS.load(SeqCst), PAUSED.load(SeqCst), size))
 }
-pub fn pause(){
-    if active()&&!STOP.load(SeqCst){PAUSED.fetch_xor(true,SeqCst);}
+pub fn pause() {
+    if active() && !STOP.load(SeqCst) {
+        PAUSED.fetch_xor(true, SeqCst);
+    }
 }
-pub fn stop(){STOP.store(true,SeqCst);}
+pub fn stop() {
+    STOP.store(true, SeqCst);
+}
 static WORK: Mutex<Option<thread::JoinHandle<()>>> = Mutex::new(None);
 pub fn active() -> bool {
     BUSY.load(SeqCst)
@@ -75,9 +83,9 @@ pub fn shutdown() {
 struct Reset;
 impl Drop for Reset {
     fn drop(&mut self) {
-        *FILE.lock().unwrap()=None;
-        PAUSED.store(false,SeqCst);
-        SECONDS.store(0,SeqCst);
+        *FILE.lock().unwrap() = None;
+        PAUSED.store(false, SeqCst);
+        SECONDS.store(0, SeqCst);
         BUSY.store(false, SeqCst);
     }
 }
@@ -99,7 +107,7 @@ pub fn toggle(cfg: Suite, timed: bool, link: Link) {
         let t = unsafe { GetLocalTime() };
         let name = format!("{} {:04}-{:02}-{:02} {:02}.{:02}.{:02}.{:03}.mp4", if timed { "Clip" } else { "Recording" }, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
         let dir = folder();
-        *FILE.lock().unwrap()=Some(dir.join(&name));
+        *FILE.lock().unwrap() = Some(dir.join(&name));
         crate::suite::notice("Recording started".into());
         let result = record(&cfg, timed, &dir, &name);
         drop(guard);
@@ -129,7 +137,7 @@ struct Frames {
     context: ID3D11DeviceContext,
     last: Option<ID3D11Texture2D>,
     begin: Option<Instant>,
-    pause_time:Duration,
+    pause_time: Duration,
     index: u64,
     fps: u32,
     limit: u64,
@@ -281,7 +289,7 @@ fn segment(cfg: &Suite, mode: CaptureMode, dir: &Path, name: &str, stop: &'stati
         context,
         last: None,
         begin: None,
-        pause_time:Duration::ZERO,
+        pause_time: Duration::ZERO,
         index: 0,
         fps,
         limit: if timed { u64::from(fps) * u64::from(cfg.clip_seconds) } else { u64::MAX },
@@ -295,17 +303,23 @@ fn segment(cfg: &Suite, mode: CaptureMode, dir: &Path, name: &str, stop: &'stati
         let req = args.ok()?.Request()?;
         let mut f = data.lock().unwrap();
         let main = matches!(mode, CaptureMode::Manual { .. });
-        if main && PAUSED.load(SeqCst){
-            let since=Instant::now();
-            while PAUSED.load(SeqCst)&&!stop.load(SeqCst)&&!end.load(SeqCst){
+        if main && PAUSED.load(SeqCst) {
+            let since = Instant::now();
+            while PAUSED.load(SeqCst) && !stop.load(SeqCst) && !end.load(SeqCst) {
                 thread::sleep(Duration::from_millis(20));
             }
-            if let Some(audio)=track.lock().unwrap().as_mut(){audio.discard();}
-            let delta=since.elapsed();
-            if let Some(t)=f.begin.as_mut(){*t+=delta;}
-            if clock.get().is_some(){f.pause_time+=delta;}
+            if let Some(audio) = track.lock().unwrap().as_mut() {
+                audio.discard();
+            }
+            let delta = since.elapsed();
+            if let Some(t) = f.begin.as_mut() {
+                *t += delta;
+            }
+            if clock.get().is_some() {
+                f.pause_time += delta;
+            }
         }
-        let start = *clock.get_or_init(Instant::now)+f.pause_time;
+        let start = *clock.get_or_init(Instant::now) + f.pause_time;
         let result = if stop.load(SeqCst) || end.load(SeqCst) {
             Ok(None)
         } else if req.StreamDescriptor()?.cast::<AudioStreamDescriptor>().is_ok() {
@@ -316,7 +330,9 @@ fn segment(cfg: &Suite, mode: CaptureMode, dir: &Path, name: &str, stop: &'stati
             }
         } else {
             let r = f.sample();
-            if main {SECONDS.store(f.index/u64::from(f.fps),SeqCst);}
+            if main {
+                SECONDS.store(f.index / u64::from(f.fps), SeqCst);
+            }
             if matches!(r, Ok(None)) {
                 end.store(true, SeqCst);
             }

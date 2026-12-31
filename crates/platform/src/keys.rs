@@ -11,7 +11,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Key {
-    DesktopMenu(i32,i32),
+    DesktopMenu(i32, i32),
     Replay,
     Record(bool),
     Studio,
@@ -249,11 +249,17 @@ impl Machine {
             }
             _ => {}
         }
-        if down && on.video && !self.alt && self.shift && !self.win && (self.down[VK_LCONTROL.0 as usize] || self.down[VK_RCONTROL.0 as usize]) && (matches!(v,VK_F9|VK_F10) || v==VK_F8 && REWIND.load(Relaxed)) {
-            return Verdict {swallow:true,mask:false,key:(!was).then_some(if v==VK_F8{Key::Replay}else{Key::Record(v==VK_F10)})};
+        if down
+            && on.video
+            && !self.alt
+            && self.shift
+            && !self.win
+            && (self.down[VK_LCONTROL.0 as usize] || self.down[VK_RCONTROL.0 as usize])
+            && (matches!(v, VK_F9 | VK_F10) || v == VK_F8 && REWIND.load(Relaxed))
+        {
+            return Verdict { swallow: true, mask: false, key: (!was).then_some(if v == VK_F8 { Key::Replay } else { Key::Record(v == VK_F10) }) };
         }
-        if down && ((v == VK_S && self.win && self.shift && !self.alt && on.studio)
-            || (v == VK_SNAPSHOT && !self.alt && !self.win && on.print_screen)) {
+        if down && ((v == VK_S && self.win && self.shift && !self.alt && on.studio) || (v == VK_SNAPSHOT && !self.alt && !self.win && on.print_screen)) {
             self.used |= self.win;
             return Verdict { swallow: true, mask: self.win && !was, key: (!was).then_some(Key::Studio) };
         }
@@ -338,7 +344,7 @@ thread_local! {
 }
 
 pub static DESKTOP_MENU: AtomicBool = AtomicBool::new(false);
-pub static REWIND: AtomicBool=AtomicBool::new(false);
+pub static REWIND: AtomicBool = AtomicBool::new(false);
 pub static VIDEO: AtomicBool = AtomicBool::new(false);
 pub static STUDIO: AtomicBool = AtomicBool::new(false);
 pub static PRINT: AtomicBool = AtomicBool::new(false);
@@ -355,9 +361,11 @@ fn press(v: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: v, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: OURS, ..Default::default() } } }
 }
 /// Use Windows' own desktop creation and Task View shortcuts.
-pub fn discord_binding(deafen:bool) {
-    let key=if deafen{VK_F14}else{VK_F13};
-    unsafe{SendInput(&[press(key,false),press(key,true)],size_of::<INPUT>() as i32);}
+pub fn discord_binding(deafen: bool) {
+    let key = if deafen { VK_F14 } else { VK_F13 };
+    unsafe {
+        SendInput(&[press(key, false), press(key, true)], size_of::<INPUT>() as i32);
+    }
 }
 pub fn desktop_shortcut(create: bool) {
     let keys: &[VIRTUAL_KEY] = if create { &[VK_LWIN, VK_CONTROL, VK_D] } else { &[VK_LWIN, VK_TAB] };
@@ -368,7 +376,9 @@ pub fn desktop_shortcut(create: bool) {
     let mut events = Vec::with_capacity(keys.len() * 2);
     events.extend(keys.iter().map(|&v| press(v, false)));
     events.extend(keys.iter().rev().map(|&v| press(v, true)));
-    unsafe { SendInput(&events, size_of::<INPUT>() as i32); }
+    unsafe {
+        SendInput(&events, size_of::<INPUT>() as i32);
+    }
 }
 
 /// Press Ctrl+V for the user.
@@ -390,7 +400,10 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let down = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
                 let injected = k.flags.contains(LLKHF_INJECTED);
                 let on = On {
-                    video: VIDEO.load(Relaxed), studio: STUDIO.load(Relaxed), print_screen: PRINT.load(Relaxed), spotlight: SPOTLIGHT.load(Relaxed),
+                    video: VIDEO.load(Relaxed),
+                    studio: STUDIO.load(Relaxed),
+                    print_screen: PRINT.load(Relaxed),
+                    spotlight: SPOTLIGHT.load(Relaxed),
                     win_only: WIN_ONLY.load(Relaxed),
                     win: WIN.load(Relaxed),
                     alt_tab: ALT_TAB.load(Relaxed),
@@ -456,7 +469,9 @@ pub fn start(post: Post<Key>) {
         let _ = tx.send(());
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() {}
-        if let Some(mouse) = mouse { let _ = UnhookWindowsHookEx(mouse); }
+        if let Some(mouse) = mouse {
+            let _ = UnhookWindowsHookEx(mouse);
+        }
         if let Ok(h) = h {
             let _ = UnhookWindowsHookEx(h);
         }
@@ -484,7 +499,8 @@ pub fn stop() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const ALL: On = On { win_only: false, win: true, alt_tab: true, volume: true, clips: true, notes: true, switching: false, deaf: false, video:false, studio:false, print_screen:false, spotlight:false };
+    const ALL: On =
+        On { win_only: false, win: true, alt_tab: true, volume: true, clips: true, notes: true, switching: false, deaf: false, video: false, studio: false, print_screen: false, spotlight: false };
     fn run(m: &mut Machine, on: &On, keys: &[(u16, bool)]) -> Vec<Verdict> {
         keys.iter().map(|k| m.step(k.0, k.1, on, 0, false)).collect()
     }
@@ -495,19 +511,19 @@ mod tests {
     #[test]
     fn suite_shortcuts_do_not_repeat_or_open_start() {
         let on = On { video: true, studio: true, print_screen: true, spotlight: true, ..ALL };
-        for (key,seq) in [
-            (Key::Record(false),vec![VK_LCONTROL.0,VK_LSHIFT.0,VK_F9.0]),
-            (Key::Record(true),vec![VK_LCONTROL.0,VK_LSHIFT.0,VK_F10.0]),
+        for (key, seq) in [
+            (Key::Record(false), vec![VK_LCONTROL.0, VK_LSHIFT.0, VK_F9.0]),
+            (Key::Record(true), vec![VK_LCONTROL.0, VK_LSHIFT.0, VK_F10.0]),
             (Key::Studio, vec![LWIN, VK_LSHIFT.0, VK_S.0]),
             (Key::Studio, vec![VK_SNAPSHOT.0]),
             (Key::Search, vec![ALT, VK_SPACE.0]),
         ] {
-            let mut keys: Vec<_> = seq.iter().map(|k| (*k,true)).collect();
-            keys.push((*seq.last().unwrap(),true));
-            keys.extend(seq.iter().rev().map(|k| (*k,false)));
-            let v=run(&mut Machine::default(), &on, &keys);
-            assert_eq!(v.iter().filter_map(|r|r.key).collect::<Vec<_>>(), [key]);
-            assert!(v[seq.len()-1..=seq.len()+1].iter().all(|v| v.swallow));
+            let mut keys: Vec<_> = seq.iter().map(|k| (*k, true)).collect();
+            keys.push((*seq.last().unwrap(), true));
+            keys.extend(seq.iter().rev().map(|k| (*k, false)));
+            let v = run(&mut Machine::default(), &on, &keys);
+            assert_eq!(v.iter().filter_map(|r| r.key).collect::<Vec<_>>(), [key]);
+            assert!(v[seq.len() - 1..=seq.len() + 1].iter().all(|v| v.swallow));
         }
     }
     #[test]
@@ -534,7 +550,20 @@ mod tests {
     }
     #[test]
     fn game_mode_keeps_win_combinations_native() {
-        let on = On { win_only: true, win: false, alt_tab: false, volume: false, clips: false, notes: false, switching: false, deaf: false, video:false, studio:false, print_screen:false, spotlight:false };
+        let on = On {
+            win_only: true,
+            win: false,
+            alt_tab: false,
+            volume: false,
+            clips: false,
+            notes: false,
+            switching: false,
+            deaf: false,
+            video: false,
+            studio: false,
+            print_screen: false,
+            spotlight: false,
+        };
         for win in [LWIN, VK_RWIN.0] {
             let press = [(win, true), (win, false)];
             assert_eq!(run(&mut Machine::default(), &on, &press)[1], Verdict { swallow: false, mask: true, key: Some(Key::Win) });
@@ -583,7 +612,20 @@ mod tests {
     #[test]
     fn game_switcher_works_with_or_without_start() {
         for win_only in [false, true] {
-            let on = On { win_only, win: false, alt_tab: true, volume: false, clips: false, notes: false, switching: false, deaf: false, video:false, studio:false, print_screen:false, spotlight:false };
+            let on = On {
+                win_only,
+                win: false,
+                alt_tab: true,
+                volume: false,
+                clips: false,
+                notes: false,
+                switching: false,
+                deaf: false,
+                video: false,
+                studio: false,
+                print_screen: false,
+                spotlight: false,
+            };
             let mut m = Machine::default();
             let start = run(&mut m, &on, &[(ALT, true), (TAB, true)]);
             assert_eq!(start[1], Verdict { swallow: true, mask: false, key: Some(Key::Switch(false)) });

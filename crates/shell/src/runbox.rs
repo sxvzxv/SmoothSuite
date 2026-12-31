@@ -38,7 +38,9 @@ pub fn launch(raw: &str, palette: Palette) {
     let mut buf = vec![0u16; 32768];
     let len = unsafe { ExpandEnvironmentStringsW(&HSTRING::from(raw), Some(&mut buf)) as usize };
     let line = if len > 0 && len <= buf.len() { String::from_utf16_lossy(&buf[..len - 1]) } else { raw.to_string() };
-    if std::path::Path::new(&line).is_dir() && rust_explorer::open_bookmark(line.clone()).is_ok(){return;}
+    if std::path::Path::new(&line).is_dir() && rust_explorer::open_bookmark(line.clone()).is_ok() {
+        return;
+    }
     let (cmd, args) = if std::path::Path::new(&line).exists() { (line.as_str(), "") } else { split(&line) };
     if args.is_empty() {
         let alias = match cmd.to_ascii_lowercase().as_str() {

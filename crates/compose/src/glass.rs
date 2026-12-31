@@ -41,7 +41,7 @@ pub struct GlassStyle {
     pub backdrop: Backdrop,
     pub shadow: CompositionNineGridBrush,
     pub shadow_reach: f32,
-    pub blur:f32,
+    pub blur: f32,
 }
 
 impl GlassStyle {
@@ -56,7 +56,7 @@ impl GlassStyle {
         let nine = gfx.compositor.CreateNineGridBrush()?;
         nine.SetInsets(inset)?;
         nine.SetSource(layer.brush())?;
-        Ok(GlassStyle { backdrop, shadow: nine, shadow_reach: reach,blur:0.6 })
+        Ok(GlassStyle { backdrop, shadow: nine, shadow_reach: reach, blur: 0.6 })
     }
 }
 
@@ -528,7 +528,12 @@ pub fn ease(c: &Compositor) -> Result<CubicBezierEasingFunction> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::{Foundation::*,Graphics::Gdi::*,System::WinRT::{*,Composition::ICompositorDesktopInterop},UI::WindowsAndMessaging::*};
+    use windows::Win32::{
+        Foundation::*,
+        Graphics::Gdi::*,
+        System::WinRT::{Composition::ICompositorDesktopInterop, *},
+        UI::WindowsAndMessaging::*,
+    };
     #[test]
     #[ignore = "requires an interactive Windows desktop"]
     fn accent_stays_inside_panel() -> Result<()> {
@@ -536,51 +541,67 @@ mod tests {
             use windows::Win32::UI::HiDpi::*;
             let _ = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             RoInitialize(RO_INIT_SINGLETHREADED)?;
-            let _queue = CreateDispatcherQueueController(DispatcherQueueOptions { dwSize:size_of::<DispatcherQueueOptions>() as u32, threadType:DQTYPE_THREAD_CURRENT, apartmentType:DQTAT_COM_STA })?;
-            let gfx=Gfx::new()?;
-            let c=&gfx.compositor;
-            let hwnd=CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_LAYERED,w!("STATIC"),w!("Smooth color test"),WS_POPUP,80,180,360,240,None,None,None,None)?;
-            SetLayeredWindowAttributes(hwnd,COLORREF(0),255,LWA_ALPHA)?;
-            let target=c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(hwnd,false)?;
-            let root=c.CreateContainerVisual()?;
-            root.SetSize(Vector2{X:360.,Y:240.})?;
+            let _queue =
+                CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA })?;
+            let gfx = Gfx::new()?;
+            let c = &gfx.compositor;
+            let hwnd = CreateWindowExW(
+                WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
+                w!("STATIC"),
+                w!("Smooth color test"),
+                WS_POPUP,
+                80,
+                180,
+                360,
+                240,
+                None,
+                None,
+                None,
+                None,
+            )?;
+            SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA)?;
+            let target = c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(hwnd, false)?;
+            let root = c.CreateContainerVisual()?;
+            root.SetSize(Vector2 { X: 360., Y: 240. })?;
             target.SetRoot(&root)?;
-            let bg=c.CreateSpriteVisual()?;
-            bg.SetSize(Vector2{X:360.,Y:240.})?;
+            let bg = c.CreateSpriteVisual()?;
+            bg.SetSize(Vector2 { X: 360., Y: 240. })?;
             bg.SetBrush(&c.CreateColorBrushWithColor(ui_color(Color::BLACK))?)?;
             root.Children()?.InsertAtBottom(&bg)?;
-            let g=Glass::new(&gfx,(360.,240.))?;
+            let g = Glass::new(&gfx, (360., 240.))?;
             root.Children()?.InsertAtTop(&g.root)?;
-            g.set_anchor(0.5,0.5)?;
-            g.move_to(Shape{rect:rect(110.,80.,140.,80.),radius:14.},None)?;
+            g.set_anchor(0.5, 0.5)?;
+            g.move_to(Shape { rect: rect(110., 80., 140., 80.), radius: 14. }, None)?;
             g.show()?;
-            SetWindowPos(hwnd,Some(HWND_TOPMOST),80,180,360,240,SWP_NOACTIVATE|SWP_SHOWWINDOW)?;
-            let mut origin=POINT::default();
-            let _=ClientToScreen(hwnd,&mut origin);
-            let wall=c.CreateColorBrushWithColor(ui_color(Color::WHITE))?;
-            for (mode,col) in [(Backdrop::Wallpaper(wall.cast()?),0x00ff00),(Backdrop::Solid,0xff00ff),(Backdrop::Live,0xff0000),(Backdrop::Solid,0x0000ff)] {
-                let accent=smooth_shapes::color::rgb(col);
-                let mut pal=Palette::new(true,accent,1.);
-                pal.solid=accent;
-                pal.tint=(accent,accent);
-                g.style(&GlassStyle::new(&gfx,mode,1.,0.)?,&pal)?;
-                let until=Instant::now()+Duration::from_millis(480);
-                while Instant::now()<until {
-                    let mut msg=MSG::default();
-                    while PeekMessageW(&mut msg,None,0,0,PM_REMOVE).as_bool(){DispatchMessageW(&msg);}
+            SetWindowPos(hwnd, Some(HWND_TOPMOST), 80, 180, 360, 240, SWP_NOACTIVATE | SWP_SHOWWINDOW)?;
+            let mut origin = POINT::default();
+            let _ = ClientToScreen(hwnd, &mut origin);
+            let wall = c.CreateColorBrushWithColor(ui_color(Color::WHITE))?;
+            for (mode, col) in [(Backdrop::Wallpaper(wall.cast()?), 0x00ff00), (Backdrop::Solid, 0xff00ff), (Backdrop::Live, 0xff0000), (Backdrop::Solid, 0x0000ff)] {
+                let accent = smooth_shapes::color::rgb(col);
+                let mut pal = Palette::new(true, accent, 1.);
+                pal.solid = accent;
+                pal.tint = (accent, accent);
+                g.style(&GlassStyle::new(&gfx, mode, 1., 0.)?, &pal)?;
+                let until = Instant::now() + Duration::from_millis(480);
+                while Instant::now() < until {
+                    let mut msg = MSG::default();
+                    while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&msg);
+                    }
                     std::thread::sleep(Duration::from_millis(5));
                 }
-                let dc=GetDC(None);
-                let pixel=|x,y|GetPixel(dc,origin.x+x,origin.y+y).0;
-                let mut bounds=RECT::default();
-                GetWindowRect(hwnd,&mut bounds)?;
-                eprintln!("rect {bounds:?}, origin {origin:?} visible {:?} shape {:?}",IsWindowVisible(hwnd),g.target().rect);
-                let center=pixel(180,120);
-                let edges=[pixel(55,120),pixel(305,120),pixel(180,40),pixel(180,200)];
-                ReleaseDC(None,dc);
+                let dc = GetDC(None);
+                let pixel = |x, y| GetPixel(dc, origin.x + x, origin.y + y).0;
+                let mut bounds = RECT::default();
+                GetWindowRect(hwnd, &mut bounds)?;
+                eprintln!("rect {bounds:?}, origin {origin:?} visible {:?} shape {:?}", IsWindowVisible(hwnd), g.target().rect);
+                let center = pixel(180, 120);
+                let edges = [pixel(55, 120), pixel(305, 120), pixel(180, 40), pixel(180, 200)];
+                ReleaseDC(None, dc);
                 eprintln!("accent {col:x} center {center:x} edges {edges:?}");
-                assert_eq!(edges,[0;4]);
-                assert_eq!(center,col.swap_bytes()>>8);
+                assert_eq!(edges, [0; 4]);
+                assert_eq!(center, col.swap_bytes() >> 8);
             }
             DestroyWindow(hwnd)?;
             Ok(())

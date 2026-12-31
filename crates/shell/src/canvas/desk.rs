@@ -78,7 +78,11 @@ impl Watch {
             return;
         }
         if (18..130).contains(&x) {
-            if let Some(t) = self.start.take() { self.elapsed += t.elapsed() } else { self.start = Some(Instant::now()) }
+            if let Some(t) = self.start.take() {
+                self.elapsed += t.elapsed()
+            } else {
+                self.start = Some(Instant::now())
+            }
         } else if (138..250).contains(&x) {
             *self = Self::default();
         }

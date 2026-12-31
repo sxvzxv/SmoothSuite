@@ -69,7 +69,9 @@ pub fn pill_height(st: &State) -> f32 {
     st.cfg.bar.height
 }
 pub fn draw(ui: &mut Ui, i: Island) {
-    if !ui.st.cfg.suite.palette_sync {ui.c=crate::desktools::palette(ui.c,&ui.st.cfg.look.component[0]);}
+    if !ui.st.cfg.suite.palette_sync {
+        ui.c = crate::desktools::palette(ui.c, &ui.st.cfg.look.component[0]);
+    }
     if !ui.st.cfg.bar.wisp && ui.st.cfg.bar.transparent && !ui.c.dark {
         ui.c = Palette::new(true, ui.st.accent, ui.st.cfg.look.tint);
     }
@@ -85,12 +87,14 @@ pub fn draw(ui: &mut Ui, i: Island) {
         let left = if i == Island::Apps { 0. } else { ext };
         let right = if i == Island::Status { 0. } else { ext };
         ui.p.clip(area);
-        let bg = rect(-left,0.,area.w+left+right,h);
-        let base = smooth_core::color::rgb(if c.dark {0x191b24} else {0xf3f5fc}).mix(c.accent,0.11);
-        ui.p.fill_gradient(bg,9.,&[(0.,base.mix(Color::WHITE,0.07).alpha(0.92)),(1.,base.alpha(0.88))],false);
-        ui.p.stroke(bg.inset(0.5,0.5),8.5,1.,c.text.alpha(0.17));
+        let bg = rect(-left, 0., area.w + left + right, h);
+        let base = smooth_core::color::rgb(if c.dark { 0x191b24 } else { 0xf3f5fc }).mix(c.accent, 0.11);
+        ui.p.fill_gradient(bg, 9., &[(0., base.mix(Color::WHITE, 0.07).alpha(0.92)), (1., base.alpha(0.88))], false);
+        ui.p.stroke(bg.inset(0.5, 0.5), 8.5, 1., c.text.alpha(0.17));
         ui.p.unclip();
-        if left > 0. {ui.p.fill(rect(0.,h*0.24,1.,h*0.52),0.,c.text.alpha(0.15));}
+        if left > 0. {
+            ui.p.fill(rect(0., h * 0.24, 1., h * 0.52), 0., c.text.alpha(0.15));
+        }
     }
     let sh = ui.p.shared();
     if let Some(whole) = whole(st, i) {
@@ -285,7 +289,9 @@ fn tray(f: &mut Flow, st: &State, ctx: Ctx) {
 }
 
 fn compact(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
-    if i == Island::Apps { return apps(f, st, ctx); }
+    if i == Island::Apps {
+        return apps(f, st, ctx);
+    }
     let c = f.c;
     let button = |f: &mut Flow, symbol, label: &str, act| {
         f.add(SLOT, |ui, r| {
@@ -365,19 +371,19 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 }
             };
             if st.cfg.bar.wisp {
-                wisp_monitor(f,st,ctx);
+                wisp_monitor(f, st, ctx);
                 if st.cfg.home.notifications && ctx.w >= 800. {
-                    f.add(32., |ui,r|{
-                        let n=st.unread();
-                        ui.p.icon(g::BELL,r,16.,c.text);
-                        if n>0 {
-                            let badge=rect(r.cx()+1.,r.cy()-15.,16.,14.);
-                            ui.p.fill(badge,7.,c.accent);
-                            ui.center(&n.min(99).to_string(),badge,9.,650,c.text);
+                    f.add(32., |ui, r| {
+                        let n = st.unread();
+                        ui.p.icon(g::BELL, r, 16., c.text);
+                        if n > 0 {
+                            let badge = rect(r.cx() + 1., r.cy() - 15., 16., 14.);
+                            ui.p.fill(badge, 7., c.accent);
+                            ui.center(&n.min(99).to_string(), badge, 9., 650, c.text);
                         }
-                        let s=ui.spot(r,"Notifications",6.,Act::WispNotifications);
-                        s.alt=Act::Open(What::Menu(Menu::Bar));
-                        s.tip=Some(format!("{n} unread"));
+                        let s = ui.spot(r, "Notifications", 6., Act::WispNotifications);
+                        s.alt = Act::Open(What::Menu(Menu::Bar));
+                        s.tip = Some(format!("{n} unread"));
                     });
                 }
             }
@@ -386,7 +392,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 let from = f.x;
                 pill(f, st, ctx, Pill::Media);
                 if let (Some(ui), Some((label, act))) = (&mut f.ui, whole(st, Island::Media)) {
-                    let button = ui.spot(rect(from, 0.0, f.x-from, f.h), &label, 14.0, act);
+                    let button = ui.spot(rect(from, 0.0, f.x - from, f.h), &label, 14.0, act);
                     button.drag = Some("media".into());
                     button.alt = Act::Open(What::Menu(Menu::Bar));
                 }
@@ -429,21 +435,21 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.sized(&smooth_core::i18n::percent(b.percent), "88%", 12.5, 400, c.dim);
                 }
             });
-            if crate::video::rewind::enabled(){
-                chunk(f,"Save replay","Ctrl + Shift + F8".into(),Act::Replay,&mut |f|f.text("● RWD",12.,600,c.accent));
+            if crate::video::rewind::enabled() {
+                chunk(f, "Save replay", "Ctrl + Shift + F8".into(), Act::Replay, &mut |f| f.text("● RWD", 12., 600, c.accent));
             }
             if crate::video::active() {
-                chunk(f,"Stop recording","Save MP4".into(),Act::Record(false),&mut |f| {
-                    f.text("● REC",12.5,700,c.bad);
+                chunk(f, "Stop recording", "Save MP4".into(), Act::Record(false), &mut |f| {
+                    f.text("● REC", 12.5, 700, c.bad);
                 });
             }
             if !st.cfg.bar.wisp {
-            let now = smooth_core::i18n::long_date(day) + ", " + &st.clock(minutes(st.now));
-            chunk(f, tr("Home"), now, Act::Toggle(What::Home), &mut |f| {
-                f.text(&format!("{} {}", weekday_short(day.weekday()), day.d), 13.5, 600, c.text);
-                f.gap(7.0);
-                f.sized(&st.clock(minutes(st.now)), &st.clock(20 * 60), 13.5, 600, c.text);
-            });
+                let now = smooth_core::i18n::long_date(day) + ", " + &st.clock(minutes(st.now));
+                chunk(f, tr("Home"), now, Act::Toggle(What::Home), &mut |f| {
+                    f.text(&format!("{} {}", weekday_short(day.weekday()), day.d), 13.5, 600, c.text);
+                    f.gap(7.0);
+                    f.sized(&st.clock(minutes(st.now)), &st.clock(20 * 60), 13.5, 600, c.text);
+                });
             }
             if st.cfg.bar.desktop_button {
                 chunk(f, super::settings::island_name(Island::ShowDesktop), String::new(), Act::ShowDesktop, &mut |f| {
@@ -590,65 +596,79 @@ pub fn level_color(c: &Palette, level: u8) -> Color {
     }
 }
 
-pub const MONITOR_TIP:&str = "Wisp · System Monitor";
-pub fn monitor_tip(ui:&mut Ui){
-    let c=ui.c;
-    let st=ui.st;
-    let m=&st.wisp;
-    ui.text("CPU",rect(13.,7.,65.,20.),12.5,600,c.text);
-    ui.right(&format!("{}%",m.value(false)),rect(88.,7.,119.,20.),12.5,600,c.text);
-    ui.text("Memory",rect(13.,30.,68.,20.),12.,500,c.dim);
-    ui.right(&format!("{} / {}",bytes(st.stats.mem_used),bytes(st.stats.mem_total)),rect(82.,30.,125.,20.),12.,500,c.text);
-    ui.p.fill(rect(13.,58.,194.,6.),3.,c.track);
-    ui.p.fill(rect(13.,58.,194.*m.value(true) as f32/100.,6.),3.,c.accent);
+pub const MONITOR_TIP: &str = "Wisp · System Monitor";
+pub fn monitor_tip(ui: &mut Ui) {
+    let c = ui.c;
+    let st = ui.st;
+    let m = &st.wisp;
+    ui.text("CPU", rect(13., 7., 65., 20.), 12.5, 600, c.text);
+    ui.right(&format!("{}%", m.value(false)), rect(88., 7., 119., 20.), 12.5, 600, c.text);
+    ui.text("Memory", rect(13., 30., 68., 20.), 12., 500, c.dim);
+    ui.right(&format!("{} / {}", bytes(st.stats.mem_used), bytes(st.stats.mem_total)), rect(82., 30., 125., 20.), 12., 500, c.text);
+    ui.p.fill(rect(13., 58., 194., 6.), 3., c.track);
+    ui.p.fill(rect(13., 58., 194. * m.value(true) as f32 / 100., 6.), 3., c.accent);
 }
-fn wisp_monitor(f:&mut Flow,st:&State,ctx:Ctx) {
-    let b=&st.cfg.bar;
-    if b.wisp_monitor==0 {return}
-    let c=f.c;
-    let graph=b.wisp_monitor!=3 && ctx.w>=780.;
-    let number=b.wisp_monitor!=1 || !graph;
-    let width=if graph {if number {106.}else{62.}} else {50.};
-    f.add(width,|ui,r|{
-        let chip=r.inset(2.,5.);
-        ui.p.fill(chip,6.,c.text.alpha(0.065));
-        let v=st.wisp.value(b.wisp_memory);
-        let color=if v>=90 {c.warn} else {c.good};
+fn wisp_monitor(f: &mut Flow, st: &State, ctx: Ctx) {
+    let b = &st.cfg.bar;
+    if b.wisp_monitor == 0 {
+        return;
+    }
+    let c = f.c;
+    let graph = b.wisp_monitor != 3 && ctx.w >= 780.;
+    let number = b.wisp_monitor != 1 || !graph;
+    let width = if graph {
+        if number {
+            106.
+        } else {
+            62.
+        }
+    } else {
+        50.
+    };
+    f.add(width, |ui, r| {
+        let chip = r.inset(2., 5.);
+        ui.p.fill(chip, 6., c.text.alpha(0.065));
+        let v = st.wisp.value(b.wisp_memory);
+        let color = if v >= 90 { c.warn } else { c.good };
         if graph {
-            ui.p.chart(rect(chip.x+5.,chip.y+5.,48.,chip.h-10.),&st.wisp.graph(b.wisp_memory),1.5,color,false);
+            ui.p.chart(rect(chip.x + 5., chip.y + 5., 48., chip.h - 10.), &st.wisp.graph(b.wisp_memory), 1.5, color, false);
         }
         if number {
-            ui.center(&format!("{v}%"),rect(chip.right()-46.,chip.y,46.,chip.h),12.,600,c.text);
+            ui.center(&format!("{v}%"), rect(chip.right() - 46., chip.y, 46., chip.h), 12., 600, c.text);
         }
-        let tip=format!("CPU {}%  ·  Memory {}%  ·  {} / {}",st.wisp.value(false),st.wisp.value(true),bytes(st.stats.mem_used),bytes(st.stats.mem_total));
-        let s=ui.spot(chip,"System Monitor",6.,Act::Launch("smooth:tasks".into()));
-        s.tip=Some(MONITOR_TIP.into());
-        s.detail=tip;
-        s.alt=Act::Open(What::Settings(Page::Bar));
+        let tip = format!("CPU {}%  ·  Memory {}%  ·  {} / {}", st.wisp.value(false), st.wisp.value(true), bytes(st.stats.mem_used), bytes(st.stats.mem_total));
+        let s = ui.spot(chip, "System Monitor", 6., Act::Launch("smooth:tasks".into()));
+        s.tip = Some(MONITOR_TIP.into());
+        s.detail = tip;
+        s.alt = Act::Open(What::Settings(Page::Bar));
     });
     f.gap(6.);
 }
-pub fn apps_padding(st:&State,ctx:Ctx)->f32{
-    if st.cfg.bar.wisp && ctx.w>=700. {94.} else {10.}
+pub fn apps_padding(st: &State, ctx: Ctx) -> f32 {
+    if st.cfg.bar.wisp && ctx.w >= 700. {
+        94.
+    } else {
+        10.
+    }
 }
 fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     let c = f.c;
-    if !f.upright && apps_padding(st,ctx)>10. {
-        let day=Date::of(st.now);
-        f.add(84.,|ui,r|{
-            ui.center(&st.clock(minutes(st.now)),rect(r.x,r.cy()-16.,r.w,17.),13.,600,c.text);
-            ui.center(&format!("{} {}",weekday_short(day.weekday()),day.d),rect(r.x,r.cy(),r.w,15.),11.,500,c.dim);
-            ui.p.fill(rect(r.right()-1.,r.h*0.24,1.,r.h*0.52),0.,c.text.alpha(0.15));
-            let s=ui.spot(r,"Calendar",8.,Act::Toggle(What::Home));
-            s.alt=Act::Open(What::Menu(Menu::Bar));
+    if !f.upright && apps_padding(st, ctx) > 10. {
+        let day = Date::of(st.now);
+        f.add(84., |ui, r| {
+            ui.center(&st.clock(minutes(st.now)), rect(r.x, r.cy() - 16., r.w, 17.), 13., 600, c.text);
+            ui.center(&format!("{} {}", weekday_short(day.weekday()), day.d), rect(r.x, r.cy(), r.w, 15.), 11., 500, c.dim);
+            ui.p.fill(rect(r.right() - 1., r.h * 0.24, 1., r.h * 0.52), 0., c.text.alpha(0.15));
+            let s = ui.spot(r, "Calendar", 8., Act::Toggle(What::Home));
+            s.alt = Act::Open(What::Menu(Menu::Bar));
         });
     }
-    let icon = st.cfg.bar.icon_size.min(f.h - if st.cfg.bar.wisp {10.} else {6.});
+    let icon = st.cfg.bar.icon_size.min(f.h - if st.cfg.bar.wisp { 10. } else { 6. });
     f.gap(5.0);
     f.add(SLOT, |ui, r| {
         let a = r.center(36.0, 32.0);
         if st.cfg.bar.wisp {
-            ui.p.icon(g::SEARCH,a,18.,c.text);
+            ui.p.icon(g::SEARCH, a, 18., c.text);
         } else {
             ui.out.sprites.push(Sprite { key: START.into(), r: a.center(icon, icon), draw: Drawn::Mark, magnify: !st.cfg.bar.edge.upright() });
         }
@@ -668,9 +688,13 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
             s.drag = Some(t.id.clone());
             s.pic = s.drag.clone();
             let icon = if st.cfg.bar.wisp {
-                if !t.windows.is_empty(){ui.p.circle(r.cx(),r.h-3.,1.5,c.text.alpha(0.78));}
-                r.center(icon,icon).offset(0.,-1.)
-            } else {r.center(icon, icon)};
+                if !t.windows.is_empty() {
+                    ui.p.circle(r.cx(), r.h - 3., 1.5, c.text.alpha(0.78));
+                }
+                r.center(icon, icon).offset(0., -1.)
+            } else {
+                r.center(icon, icon)
+            };
             let key = st.cfg.bar.icons.get(&t.id).unwrap_or(&t.id);
             let draw = match ui.st.icon(key) {
                 Some(b) => Drawn::Icon(b, 1.0),
@@ -796,8 +820,10 @@ fn pill(f: &mut Flow, st: &State, ctx: Ctx, content: Pill) {
             f.gap(14.0);
             if st.cfg.bar.wisp && ctx.w >= 1000. {
                 use smooth_platform::media::Cmd;
-                for (glyph,label,cmd) in [(g::PREV,"Previous",Cmd::Prev),(if t.playing {g::PAUSE}else{g::PLAY},"Play / pause",Cmd::Toggle),(g::NEXT,"Next",Cmd::Next)] {
-                    f.add(29.,|ui,r|{ui.icon_button(r.center(28.,28.),glyph,label,Act::Media(cmd));});
+                for (glyph, label, cmd) in [(g::PREV, "Previous", Cmd::Prev), (if t.playing { g::PAUSE } else { g::PLAY }, "Play / pause", Cmd::Toggle), (g::NEXT, "Next", Cmd::Next)] {
+                    f.add(29., |ui, r| {
+                        ui.icon_button(r.center(28., 28.), glyph, label, Act::Media(cmd));
+                    });
                 }
             } else {
                 f.add(26.0, |ui, r| ui.out.wave = Some((r.center(26.0, 20.0), music_color(st))));
@@ -837,32 +863,34 @@ fn pill(f: &mut Flow, st: &State, ctx: Ctx, content: Pill) {
         }
         Pill::Toast => {
             let Some(Toast { note: n, .. }) = &st.toast else { return };
-            let size = (f.h - 12.).clamp(20.,28.);
+            let size = (f.h - 12.).clamp(20., 28.);
             f.gap(10.);
-            f.add(size, |ui,r| {
-                let a=r.center(size,size);
+            f.add(size, |ui, r| {
+                let a = r.center(size, size);
                 match smooth_core::color::Color::parse(&n.body) {
-                    _ if !n.aumid.is_empty() || n.face.is_some() => ui.sender(n,a),
-                    Some(picked) => ui.p.fill(a,6.,picked),
-                    None if n.app == smooth_core::APP => super::welcome::mark(ui,a.inset(2.,2.)),
-                    None => ui.p.icon(g::BELL,a,16.,c.dim),
+                    _ if !n.aumid.is_empty() || n.face.is_some() => ui.sender(n, a),
+                    Some(picked) => ui.p.fill(a, 6., picked),
+                    None if n.app == smooth_core::APP => super::welcome::mark(ui, a.inset(2., 2.)),
+                    None => ui.p.icon(g::BELL, a, 16., c.dim),
                 }
             });
             f.gap(8.);
-            let body=n.body.replace(['\r','\n']," ");
-            let title=if n.title.is_empty(){&n.app}else{&n.title};
-            let sub=if body.is_empty() && n.app!=*title && n.app!=smooth_core::APP {n.app.as_str()} else {body.as_str()};
-            let w=f.sh.measure(title,12.5,600,None).0.max(f.sh.measure(sub,11.,400,None).0)
-                .clamp(46.,(ctx.w*0.16).clamp(90.,240.)).ceil()+2.;
-            f.add(w,|ui,r|{
-                if sub.is_empty() {ui.text(title,r,12.5,600,c.text);}
-                else {
-                    ui.text(title,rect(r.x,r.cy()-15.5,r.w,16.),12.5,600,c.text);
-                    ui.text(sub,rect(r.x,r.cy()+0.5,r.w,14.),11.,400,c.dim);
+            let body = n.body.replace(['\r', '\n'], " ");
+            let title = if n.title.is_empty() { &n.app } else { &n.title };
+            let sub = if body.is_empty() && n.app != *title && n.app != smooth_core::APP { n.app.as_str() } else { body.as_str() };
+            let w = f.sh.measure(title, 12.5, 600, None).0.max(f.sh.measure(sub, 11., 400, None).0).clamp(46., (ctx.w * 0.16).clamp(90., 240.)).ceil() + 2.;
+            f.add(w, |ui, r| {
+                if sub.is_empty() {
+                    ui.text(title, r, 12.5, 600, c.text);
+                } else {
+                    ui.text(title, rect(r.x, r.cy() - 15.5, r.w, 16.), 12.5, 600, c.text);
+                    ui.text(sub, rect(r.x, r.cy() + 0.5, r.w, 14.), 11., 400, c.dim);
                 }
             });
             f.gap(4.);
-            f.add(28.,|ui,r|{ui.icon_button(r.center(26.,26.),g::CLOSE,tr("Dismiss"),Act::NoteDismiss(n.id));});
+            f.add(28., |ui, r| {
+                ui.icon_button(r.center(26., 26.), g::CLOSE, tr("Dismiss"), Act::NoteDismiss(n.id));
+            });
             f.gap(5.);
         }
         Pill::Shot => {

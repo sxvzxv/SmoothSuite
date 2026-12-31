@@ -62,8 +62,7 @@ pub fn size(st: &State, ctx: Ctx, q: Quick) -> (f32, f32) {
             PAD * 2.0 + 48.0 + 2.0 * 62.0 + 8.0 + 12.0 + sliders * 48.0 + 2.0 * 66.0 + 8.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 36.0
         }
         Quick::Wifi | Quick::Bluetooth => 440.0,
-        Quick::Overflow => return (6.0 * 42.0 + PAD * 2.0,
-            (PAD * 2.0 + 36.0 + 42.0 * overflow_count(st).max(1).div_ceil(6) as f32).min(430.0).min(ctx.h - 24.0)),
+        Quick::Overflow => return (6.0 * 42.0 + PAD * 2.0, (PAD * 2.0 + 36.0 + 42.0 * overflow_count(st).max(1).div_ceil(6) as f32).min(430.0).min(ctx.h - 24.0)),
         Quick::Tray => (PAD * 2.0 + 48.0 + (tray(st).len() + 1) as f32 * 46.0).min(500.0),
         Quick::Sound => {
             let (width, columns) = mixer_grid(st, ctx);
@@ -85,8 +84,11 @@ pub fn draw(ui: &mut Ui, q: Quick) {
             ui.icon_button(heading.cut_right(32.0), g::PIN, tr("Show on the bar"), Act::Open(What::Quick(Quick::Tray)));
             ui.text(tr("Tray icons"), heading, 14.0, 600, ui.c.text);
             let n = overflow_count(ui.st);
-            if n == 0 { ui.center(tr("No tray icons"), body, 13.0, 400, ui.c.dim); }
-            else { ui.out.body = Some((body, n.div_ceil(6) as f32 * 42.0)); }
+            if n == 0 {
+                ui.center(tr("No tray icons"), body, 13.0, 400, ui.c.dim);
+            } else {
+                ui.out.body = Some((body, n.div_ceil(6) as f32 * 42.0));
+            }
         }
         Quick::Tray => {
             let mut a = a;
@@ -220,8 +222,7 @@ fn main(ui: &mut Ui, mut a: Rect) {
     let mut gaming = a.cut_top(40.0);
     ui.p.fill(gaming, 12., c.card);
     gaming = gaming.inset(12., 0.);
-    ui.toggle(gaming.cut_right(46.), 0., 12., st.cfg.games.gaming_mode, "Gaming mode",
-        Act::Set(Rc::new(|cfg| cfg.games.gaming_mode ^= true)));
+    ui.toggle(gaming.cut_right(46.), 0., 12., st.cfg.games.gaming_mode, "Gaming mode", Act::Set(Rc::new(|cfg| cfg.games.gaming_mode ^= true)));
     ui.p.icon('\u{E7FC}', gaming.cut_left(24.), 17., c.text);
     gaming.cut_left(6.);
     ui.text("Gaming mode", gaming.cut_left(110.), 13., 500, c.text);
@@ -404,8 +405,7 @@ pub fn body(ui: &mut Ui, q: Quick) {
         Quick::Tray => {
             let r = a.cut_top(46.0).inset(0.0, 2.0);
             ui.p.fill(r, 13.0, c.card);
-            ui.toggle(r, 12.0, 13.0, st.cfg.bar.new_desktop_on_bar, tr("New desktop"),
-                Act::Set(Rc::new(|cfg| cfg.bar.new_desktop_on_bar ^= true)));
+            ui.toggle(r, 12.0, 13.0, st.cfg.bar.new_desktop_on_bar, tr("New desktop"), Act::Set(Rc::new(|cfg| cfg.bar.new_desktop_on_bar ^= true)));
             let mut row = r.inset(12.0, 0.0);
             ui.p.icon(g::ADD, row.cut_left(22.0), 16.0, c.text);
             row.cut_left(10.0);
@@ -489,8 +489,7 @@ fn mixer_grid(st: &State, ctx: Ctx) -> (f32, usize) {
 }
 
 fn mixer_height(st: &State, columns: usize) -> f32 {
-    56.0 + st.sound.sessions.len().max(1).div_ceil(columns) as f32 * 56.0
-        + st.sound.devices.len().div_ceil(columns) as f32 * 44.0
+    56.0 + st.sound.sessions.len().max(1).div_ceil(columns) as f32 * 56.0 + st.sound.devices.len().div_ceil(columns) as f32 * 44.0
 }
 
 fn sessions_grid(ui: &mut Ui, a: &mut Rect, columns: usize) {
@@ -498,12 +497,12 @@ fn sessions_grid(ui: &mut Ui, a: &mut Rect, columns: usize) {
     if st.sound.sessions.is_empty() {
         ui.text(tr("Nothing is playing"), a.cut_top(40.0).inset(4.0, 0.0), 13.0, 400, c.faint);
     }
-    let cells = st.sound.sessions.chunks(columns).flat_map(|row| {
-        row.iter().zip(a.cut_top(56.0).columns(columns, 8.0))
-    });
+    let cells = st.sound.sessions.chunks(columns).flat_map(|row| row.iter().zip(a.cut_top(56.0).columns(columns, 8.0)));
     for (s, cell) in cells {
         let mut r = cell.inset(4.0, 2.0);
-        if columns > 1 { ui.card(cell.inset(0.0, 2.0)); }
+        if columns > 1 {
+            ui.card(cell.inset(0.0, 2.0));
+        }
         let name = if s.exe.is_empty() { tr("System sounds").to_string() } else { st.app_name(&s.exe) };
         let i = r.cut_left(32.0).center(30.0, 30.0);
         if s.exe.is_empty() {

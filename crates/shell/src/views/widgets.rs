@@ -493,14 +493,18 @@ fn preview(ui: &mut Ui, w: &Win, r: Rect, closes: bool, player: Option<&Player>)
     if closes {
         ui.icon_button(x.center(26.0, 26.0), g::CLOSE, &format!("{} {}", tr("Close"), w.title), Act::CloseWindow(w.hwnd));
     }
-    if let Some(id)=ui.st.owner.get(&w.hwnd){ui.picture(&IconRef::App(id.clone()),h.cut_left(24.).center(17.,17.));}
+    if let Some(id) = ui.st.owner.get(&w.hwnd) {
+        ui.picture(&IconRef::App(id.clone()), h.cut_left(24.).center(17., 17.));
+    }
     ui.text(&w.title, h, 13.0, 600, ui.c.text);
     let shot = rect(r.x + 8.0, r.y + 34.0, r.w - 16.0, r.h - 42.0);
     if shot.h <= 0.0 {
         return;
     }
     ui.p.fill(shot, 9.0, ui.c.card);
-    if !w.minimized || player.is_none(){ui.out.thumbs.push((w.hwnd,shot));}
+    if !w.minimized || player.is_none() {
+        ui.out.thumbs.push((w.hwnd, shot));
+    }
     if let Some(id) = ui.st.owner.get(&w.hwnd) {
         if let (Some(p), Some(t), Some(cover)) = (player, &ui.st.track, &ui.st.cover) {
             if shot.h > 24.0 && p.app.eq_ignore_ascii_case(&t.app) {

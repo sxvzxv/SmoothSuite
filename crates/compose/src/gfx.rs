@@ -47,7 +47,9 @@ fn d3d_device(hardware: bool) -> Result<ID3D11Device> {
 
 impl Gfx {
     /// The calling thread needs a dispatcher queue.
-    pub fn new() -> Result<Rc<Gfx>> { Self::with_hardware(false) }
+    pub fn new() -> Result<Rc<Gfx>> {
+        Self::with_hardware(false)
+    }
     pub fn with_hardware(hardware: bool) -> Result<Rc<Gfx>> {
         unsafe {
             let compositor = Compositor::new()?;

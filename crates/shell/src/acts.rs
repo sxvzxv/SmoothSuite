@@ -26,15 +26,15 @@ pub struct At {
 }
 
 impl App {
-    pub fn video_toggle(&mut self,timed:bool) {
+    pub fn video_toggle(&mut self, timed: bool) {
         self.release_shell_mouse();
-        if !crate::video::active() || matches!(self.panel(),Some(What::Settings(Page::Video))) {
+        if !crate::video::active() || matches!(self.panel(), Some(What::Settings(Page::Video))) {
             self.close(false);
         } else {
             self.close_menu();
         }
         self.dirty |= topic::CLOCK | topic::VIEW;
-        crate::video::toggle(self.st.cfg.suite.clone(),timed,self.link.clone());
+        crate::video::toggle(self.st.cfg.suite.clone(), timed, self.link.clone());
     }
     pub fn show_desktop(&mut self) {
         self.close(false);
@@ -141,64 +141,115 @@ impl App {
                 wins::activate(h);
             }
             Act::ShotHistory => {
-                self.open(What::Clips,None,None);
+                self.open(What::Clips, None, None);
                 self.sort_clips(smooth_core::stash::Sort::Pictures);
             }
-            Act::Gallery => { util::open(&crate::studio::folder().to_string_lossy()); }
-            Act::Photos => {self.close(false);crate::photos::launch(self.link.clone());}
-            Act::Replay => {self.close(false);crate::video::rewind::save();}
-            Act::Videos => {util::open(&crate::video::folder().to_string_lossy());}
-            Act::Record(timed) => self.video_toggle(timed),
-            Act::Remote => {crate::remote::toggle();self.dirty|=topic::VIEW;}
-            Act::Shortcut(text)=>{
-                let palette=self.st.pal;
-                self.close(false);
-                util::thread("Shortcut",move||crate::runbox::launch(&text,palette));
+            Act::Gallery => {
+                util::open(&crate::studio::folder().to_string_lossy());
             }
-            Act::ThemeFile(export)=>{
-                let link=self.link.clone();
-                let c=&self.st.cfg;
-                let theme=serde_json::to_string_pretty(&(&c.look,c.suite.island_glass,c.suite.reduced,c.suite.tempo,c.suite.island_curve,c.suite.island_speed)).unwrap_or_default();
-                util::thread("Theme file",move||{
-                    if export{
-                        let Some(dir)=std::env::var_os("USERPROFILE").map(|p|std::path::PathBuf::from(p).join("Documents").join("Smooth Themes"))else{return};
-                        let name=format!("Theme-{}.json",std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis());
-                        let result=std::fs::create_dir_all(&dir).and_then(|_|smooth_core::store::write_atomic(&dir.join(name),theme.as_bytes()));
-                        link.send(jobs::Msg::ThemeFile(result.map(|_|None).map_err(|e|e.to_string())));
-                    }else if let Some(file)=crate::pick::select(7){
+            Act::Photos => {
+                self.close(false);
+                crate::photos::launch(self.link.clone());
+            }
+            Act::Replay => {
+                self.close(false);
+                crate::video::rewind::save();
+            }
+            Act::Videos => {
+                util::open(&crate::video::folder().to_string_lossy());
+            }
+            Act::Record(timed) => self.video_toggle(timed),
+            Act::Remote => {
+                crate::remote::toggle();
+                self.dirty |= topic::VIEW;
+            }
+            Act::Shortcut(text) => {
+                let palette = self.st.pal;
+                self.close(false);
+                util::thread("Shortcut", move || crate::runbox::launch(&text, palette));
+            }
+            Act::ThemeFile(export) => {
+                let link = self.link.clone();
+                let c = &self.st.cfg;
+                let theme = serde_json::to_string_pretty(&(&c.look, c.suite.island_glass, c.suite.reduced, c.suite.tempo, c.suite.island_curve, c.suite.island_speed)).unwrap_or_default();
+                util::thread("Theme file", move || {
+                    if export {
+                        let Some(dir) = std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join("Documents").join("Smooth Themes")) else { return };
+                        let name = format!("Theme-{}.json", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis());
+                        let result = std::fs::create_dir_all(&dir).and_then(|_| smooth_core::store::write_atomic(&dir.join(name), theme.as_bytes()));
+                        link.send(jobs::Msg::ThemeFile(result.map(|_| None).map_err(|e| e.to_string())));
+                    } else if let Some(file) = crate::pick::select(7) {
                         use std::io::Read;
-                        let mut data=String::new();
-                        let result=std::fs::File::open(file).and_then(|f|f.take(65537).read_to_string(&mut data));
-                        link.send(jobs::Msg::ThemeFile(if result.is_ok_and(|n|n<=65536){Ok(Some(data))}else{Err("Cannot read theme or file exceeds 64 KB".into())}));
+                        let mut data = String::new();
+                        let result = std::fs::File::open(file).and_then(|f| f.take(65537).read_to_string(&mut data));
+                        link.send(jobs::Msg::ThemeFile(if result.is_ok_and(|n| n <= 65536) { Ok(Some(data)) } else { Err("Cannot read theme or file exceeds 64 KB".into()) }));
                     }
                 })
             }
-            Act::ThemeSlot(i,save)=>{
-                if save{
-                    self.set(|c|c.suite.themes[i]=serde_json::to_string(&(&c.look,c.suite.island_glass,c.suite.reduced,c.suite.tempo,c.suite.island_curve,c.suite.island_speed)).unwrap_or_default())
-                }else if let Ok((look,glass,reduced,tempo,curve,speed))=serde_json::from_str(&self.st.cfg.suite.themes[i]){
-                    self.set(|c|{c.look=look;c.suite.island_glass=glass;c.suite.reduced=reduced;c.suite.tempo=tempo;c.suite.island_curve=curve;c.suite.island_speed=speed;});
-                    for (i,name) in self.st.cfg.look.component.iter().enumerate(){self.st.drafts.insert(Field::Component(i),TextBox::new(name));}
+            Act::ThemeSlot(i, save) => {
+                if save {
+                    self.set(|c| {
+                        c.suite.themes[i] = serde_json::to_string(&(&c.look, c.suite.island_glass, c.suite.reduced, c.suite.tempo, c.suite.island_curve, c.suite.island_speed)).unwrap_or_default()
+                    })
+                } else if let Ok((look, glass, reduced, tempo, curve, speed)) = serde_json::from_str(&self.st.cfg.suite.themes[i]) {
+                    self.set(|c| {
+                        c.look = look;
+                        c.suite.island_glass = glass;
+                        c.suite.reduced = reduced;
+                        c.suite.tempo = tempo;
+                        c.suite.island_curve = curve;
+                        c.suite.island_speed = speed;
+                    });
+                    for (i, name) in self.st.cfg.look.component.iter().enumerate() {
+                        self.st.drafts.insert(Field::Component(i), TextBox::new(name));
+                    }
                 }
             }
-            Act::Arrange(hwnd,pid,zone)=>{self.close(false);crate::extras::arrange(hwnd,pid,zone);}
-            Act::Extra(n)=>{
-                if n!=11 {self.close(false);}
+            Act::Arrange(hwnd, pid, zone) => {
+                self.close(false);
+                crate::extras::arrange(hwnd, pid, zone);
+            }
+            Act::Extra(n) => {
+                if n != 11 {
+                    self.close(false);
+                }
                 crate::extras::launch(n);
-                self.dirty|=topic::VIEW;
+                self.dirty |= topic::VIEW;
             }
-            Act::Compress(job)=>{
-                match job.resolve(self.st.draft(Field::CompressionLimit)) {
-                    Some(request)=>{self.close(false);crate::compressor::choose(request);}
-                    None=>self.say("Smooth Compressor","Enter a size between 1 and 10000 MB."),
+            Act::Compress(job) => match job.resolve(self.st.draft(Field::CompressionLimit)) {
+                Some(request) => {
+                    self.close(false);
+                    crate::compressor::choose(request);
+                }
+                None => self.say("Smooth Compressor", "Enter a size between 1 and 10000 MB."),
+            },
+            Act::DeskTool(n) => {
+                self.close(false);
+                crate::desktools::choose(n);
+            }
+            Act::Transfer(start, pause) => {
+                if !rust_explorer::control_transfer(start, pause) {
+                    self.say("Transfer finished", "No changes made");
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Act::LyricsFolder => {
+                if let Some(dir) = crate::live::lyrics_dir() {
+                    let _ = std::fs::create_dir_all(&dir);
+                    util::open(&dir.to_string_lossy());
                 }
             }
-            Act::DeskTool(n)=>{self.close(false);crate::desktools::choose(n);}
-            Act::Transfer(start,pause)=>{if !rust_explorer::control_transfer(start,pause){self.say("Transfer finished","No changes made");}self.dirty|=topic::VIEW;}
-            Act::LyricsFolder=>{if let Some(dir)=crate::live::lyrics_dir(){let _=std::fs::create_dir_all(&dir);util::open(&dir.to_string_lossy());}}
-            Act::AudioCmd(c)=>{let _=self.to.audio.send(c);}
-            Act::ScanDisk(path)=>{crate::storage::scan(path,self.link.clone());self.dirty|=topic::VIEW;}
-            Act::ScanSpeed=>{crate::storage::FAST.fetch_xor(true,std::sync::atomic::Ordering::Relaxed);self.dirty|=topic::VIEW;}
+            Act::AudioCmd(c) => {
+                let _ = self.to.audio.send(c);
+            }
+            Act::ScanDisk(path) => {
+                crate::storage::scan(path, self.link.clone());
+                self.dirty |= topic::VIEW;
+            }
+            Act::ScanSpeed => {
+                crate::storage::FAST.fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
+                self.dirty |= topic::VIEW;
+            }
             Act::Capture(ms) => {
                 self.close(false);
                 crate::studio::launch(self.st.cfg.suite.clone(), ms, if self.st.cfg.alerts.shots { self.st.cfg.alerts.seconds } else { 0 });
@@ -433,7 +484,9 @@ impl App {
                         // Our own panel should not be in the picture.
                         std::thread::sleep(Duration::from_millis(350));
                     }
-                    if !crate::tools::open(&u, palette) { util::open(&u); }
+                    if !crate::tools::open(&u, palette) {
+                        util::open(&u);
+                    }
                 });
             }
             Act::Reveal(p) => {
@@ -544,26 +597,31 @@ impl App {
         wins::activate(w);
     }
     fn launch(&mut self, id: String, admin: bool) {
-        match id.as_str(){
-            "smooth:suite"=>return self.open(What::Settings(Page::General),None,None),
-            "smooth:run"=>return self.open(What::Run,None,None),
-            "smooth:windows"|"smooth:control"=>{
+        match id.as_str() {
+            "smooth:suite" => return self.open(What::Settings(Page::General), None, None),
+            "smooth:run" => return self.open(What::Run, None, None),
+            "smooth:windows" | "smooth:control" => {
                 self.expect();
                 self.close(false);
-                util::thread("System settings",move||{
-                    if id=="smooth:windows"{util::open("ms-settings:");}
-                    else if let Some(root)=std::env::var_os("SystemRoot"){util::open(&std::path::PathBuf::from(root).join("System32/control.exe").to_string_lossy());}
+                util::thread("System settings", move || {
+                    if id == "smooth:windows" {
+                        util::open("ms-settings:");
+                    } else if let Some(root) = std::env::var_os("SystemRoot") {
+                        util::open(&std::path::PathBuf::from(root).join("System32/control.exe").to_string_lossy());
+                    }
                 });
-                return
+                return;
             }
-            _=>{}
+            _ => {}
         }
         self.expect();
         self.close(false);
         self.starts(&id);
         let palette = self.st.pal;
         util::thread("launch", move || {
-            if (admin && !id.starts_with("smooth:")) || !crate::tools::open(&id, palette) { apps::launch(&id, admin); }
+            if (admin && !id.starts_with("smooth:")) || !crate::tools::open(&id, palette) {
+                apps::launch(&id, admin);
+            }
         });
     }
     fn timer(&mut self, secs: i64, focus: bool) {
@@ -617,14 +675,16 @@ impl App {
 
     /// Enter in a field, or the button next to it.
     fn apply_accent(&mut self) {
-        if self.panel()!=Some(&What::Settings(Page::Accent)) || !self.st.picker.valid {return}
-        let pick=self.st.picker;
+        if self.panel() != Some(&What::Settings(Page::Accent)) || !self.st.picker.valid {
+            return;
+        }
+        let pick = self.st.picker;
         self.set_field(None);
         self.set(|c| {
             c.look.accent = pick.color().hex();
             c.look.accent_opacity = pick.opacity;
         });
-        self.open(What::Settings(Page::Look),None,None);
+        self.open(What::Settings(Page::Look), None, None);
     }
     pub fn submit(&mut self, f: Field) {
         let text = self.st.draft(f).trim().to_string();
@@ -634,7 +694,9 @@ impl App {
         };
         match f {
             Field::Run => {
-                if text.is_empty() { return; }
+                if text.is_empty() {
+                    return;
+                }
                 self.close(false);
                 let palette = self.st.pal;
                 util::thread("Run", move || crate::runbox::launch(&text, palette));
@@ -724,9 +786,15 @@ impl App {
         let t = self.st.draft(f).trim().to_string();
         match f {
             Field::Name => self.set(|c| c.general.name = t),
-            Field::Component(i)=>{if t.is_empty()||smooth_core::color::Color::parse(&t).is_some(){self.set(|c|c.look.component[i]=t)}else{self.say("Use #RRGGBB","Clear the field to follow the suite")}}
-            Field::Shortcut(i)=>self.set(|c|c.suite.shortcuts[i]=t.clone()),
-            Field::IslandName(i)=>self.set(|c|c.suite.tab_names[i]=t.chars().take(12).collect()),
+            Field::Component(i) => {
+                if t.is_empty() || smooth_core::color::Color::parse(&t).is_some() {
+                    self.set(|c| c.look.component[i] = t)
+                } else {
+                    self.say("Use #RRGGBB", "Clear the field to follow the suite")
+                }
+            }
+            Field::Shortcut(i) => self.set(|c| c.suite.shortcuts[i] = t.clone()),
+            Field::IslandName(i) => self.set(|c| c.suite.tab_names[i] = t.chars().take(12).collect()),
             Field::Font => self.set(|c| c.look.font = t),
             Field::Github => {
                 // A pasted address of the profile is fine too.
@@ -744,7 +812,7 @@ impl App {
         let Some((c, x, y, taken)) = p else { return };
         let hex = c.hex();
         if taken {
-            let value=if self.st.cfg.suite.pick_rgb{format!("rgb({}, {}, {})",(c.r*255.).round() as u8,(c.g*255.).round() as u8,(c.b*255.).round() as u8)}else{hex};
+            let value = if self.st.cfg.suite.pick_rgb { format!("rgb({}, {}, {})", (c.r * 255.).round() as u8, (c.g * 255.).round() as u8, (c.b * 255.).round() as u8) } else { hex };
             self.copy(&value);
             self.keep(StashKind::Text(value.clone()));
             self.say(tr("Copied"), &value);

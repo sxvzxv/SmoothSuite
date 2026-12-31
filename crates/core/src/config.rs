@@ -164,20 +164,20 @@ pub struct Suite {
     pub canvas_snap: bool,
     pub keep_desktop: bool,
     pub canvas_size: u8,
-    pub canvas_layout:u8,
-    pub weekday_center:bool,
-    pub weekday_style:u8,
-    pub weekday_spacing:u8,
-    pub canvas_lock:bool,
-    pub canvas_grid:bool,
-    pub designer:[u8;3],
-    pub designer_color:u8,
-    pub scene:u8,
-    pub liquid:u8,
-    pub island_swipe:bool,
+    pub canvas_layout: u8,
+    pub weekday_center: bool,
+    pub weekday_style: u8,
+    pub weekday_spacing: u8,
+    pub canvas_lock: bool,
+    pub canvas_grid: bool,
+    pub designer: [u8; 3],
+    pub designer_color: u8,
+    pub scene: u8,
+    pub liquid: u8,
+    pub island_swipe: bool,
     pub pointer_fx: u8,
     pub pointer_apps: bool,
-    pub pointer_profiles:BTreeMap<String,u8>,
+    pub pointer_profiles: BTreeMap<String, u8>,
     pub intro: bool,
     pub rest_minutes: u8,
     pub snap_edges: bool,
@@ -186,14 +186,14 @@ pub struct Suite {
     pub always_desktop: bool,
     pub rewind: bool,
     pub rewind_seconds: u32,
-    pub video_height:u32,
-    pub video_fps:u32,
-    pub video_mbps:u32,
-    pub video_keys:bool,
-    pub desktop_menu:bool,
-    pub video_sound:bool,
-    pub video_cursor:bool,
-    pub clip_seconds:u32,
+    pub video_height: u32,
+    pub video_fps: u32,
+    pub video_mbps: u32,
+    pub video_keys: bool,
+    pub desktop_menu: bool,
+    pub video_sound: bool,
+    pub video_cursor: bool,
+    pub clip_seconds: u32,
     pub background_fps: u32,
     pub adaptive: bool,
     pub memory_saver: bool,
@@ -204,33 +204,33 @@ pub struct Suite {
     pub tempo: u32,
     pub island: bool,
     pub island_glass: bool,
-    pub tab_names:[String;10],
-    pub tab_order:[usize;10],
-    pub hidden_tabs:u16,
-    pub shortcuts:[String;6],
-    pub menu_order:[usize;14],
-    pub menu_hidden:u16,
-    pub themes:[String;3],
-    pub pick_rgb:bool,
-    pub activity_priority:bool,
-    pub island_wave:bool,
-    pub island_mic:bool,
-    pub transfer_badge:bool,
-    pub dock_apps:Vec<String>,
-    pub dock_mode:u8,
-    pub dock_speed:u8,
-    pub dock_center:bool,
-    pub dock_anchor:String,
-    pub dock_record:bool,
-    pub dock_zoom:u8,
-    pub dock_size:u8,
-    pub glass_style:u8,
-    pub glass_opacity:u8,
-    pub bar_metrics:u16,
-    pub island_columns:usize,
-    pub island_speed:u32,
-    pub island_curve:u8,
-    pub discord_keys:bool,
+    pub tab_names: [String; 10],
+    pub tab_order: [usize; 10],
+    pub hidden_tabs: u16,
+    pub shortcuts: [String; 6],
+    pub menu_order: [usize; 14],
+    pub menu_hidden: u16,
+    pub themes: [String; 3],
+    pub pick_rgb: bool,
+    pub activity_priority: bool,
+    pub island_wave: bool,
+    pub island_mic: bool,
+    pub transfer_badge: bool,
+    pub dock_apps: Vec<String>,
+    pub dock_mode: u8,
+    pub dock_speed: u8,
+    pub dock_center: bool,
+    pub dock_anchor: String,
+    pub dock_record: bool,
+    pub dock_zoom: u8,
+    pub dock_size: u8,
+    pub glass_style: u8,
+    pub glass_opacity: u8,
+    pub bar_metrics: u16,
+    pub island_columns: usize,
+    pub island_speed: u32,
+    pub island_curve: u8,
+    pub discord_keys: bool,
     pub stats_idle: bool,
     pub graphs: bool,
     pub events: bool,
@@ -257,9 +257,100 @@ pub struct Suite {
 impl Default for Suite {
     fn default() -> Self {
         Self {
-            canvas: 3, canvas_snap: true, keep_desktop:false, canvas_size: 1, canvas_layout:0,weekday_center:false,weekday_style:0,weekday_spacing:1, canvas_lock:false,canvas_grid:true,designer:[0,1,2],designer_color:0,scene:0,liquid:1,island_swipe:true, pointer_fx: 0, pointer_apps: false, pointer_profiles:BTreeMap::new(), intro: true, rest_minutes: 0, snap_edges: false, library: vec![], palette_sync:false,
-            always_desktop:false, rewind:false, rewind_seconds:30, video_height:1080, video_fps:60, video_mbps:8, video_cursor:true, desktop_menu:true, video_sound:true, video_keys:true, clip_seconds:30, background_fps: 30, adaptive: true, memory_saver: true, windows_efficiency: false, hardware_paint: false, quality: 2, reduced: false, tempo: 100, stats_idle:false, island: true, island_glass:false, tab_names:Default::default(), tab_order:std::array::from_fn(|i|i), hidden_tabs:0,shortcuts:Default::default(),menu_order:std::array::from_fn(|i|i),menu_hidden:0x3f00,themes:Default::default(),pick_rgb:false,activity_priority:true,island_wave:true,island_mic:true,transfer_badge:true,dock_apps:vec![],dock_center:true,dock_anchor:String::new(),dock_speed:1,dock_mode:1,dock_record:true,dock_zoom:2,dock_size:32,glass_style:1,glass_opacity:70,bar_metrics:127,island_columns:5,island_speed:100,island_curve:1,discord_keys:false, events:true, hardware:true, island_notifications:false, reactive:false, graphs: true, traffic: true, capture: true, print: true, auto_copy: true,
-            auto_save: false, spotlight: false, clipboard_days:0, skip_vaults:true, tint:0, position:1, fps: 30, density: 100, speed: 100, shooting: false, lines: false, offset: 14 }
+            canvas: 3,
+            canvas_snap: true,
+            keep_desktop: false,
+            canvas_size: 1,
+            canvas_layout: 0,
+            weekday_center: false,
+            weekday_style: 0,
+            weekday_spacing: 1,
+            canvas_lock: false,
+            canvas_grid: true,
+            designer: [0, 1, 2],
+            designer_color: 0,
+            scene: 0,
+            liquid: 1,
+            island_swipe: true,
+            pointer_fx: 0,
+            pointer_apps: false,
+            pointer_profiles: BTreeMap::new(),
+            intro: true,
+            rest_minutes: 0,
+            snap_edges: false,
+            library: vec![],
+            palette_sync: false,
+            always_desktop: false,
+            rewind: false,
+            rewind_seconds: 30,
+            video_height: 1080,
+            video_fps: 60,
+            video_mbps: 8,
+            video_cursor: true,
+            desktop_menu: true,
+            video_sound: true,
+            video_keys: true,
+            clip_seconds: 30,
+            background_fps: 30,
+            adaptive: true,
+            memory_saver: true,
+            windows_efficiency: false,
+            hardware_paint: false,
+            quality: 2,
+            reduced: false,
+            tempo: 100,
+            stats_idle: false,
+            island: true,
+            island_glass: false,
+            tab_names: Default::default(),
+            tab_order: std::array::from_fn(|i| i),
+            hidden_tabs: 0,
+            shortcuts: Default::default(),
+            menu_order: std::array::from_fn(|i| i),
+            menu_hidden: 0x3f00,
+            themes: Default::default(),
+            pick_rgb: false,
+            activity_priority: true,
+            island_wave: true,
+            island_mic: true,
+            transfer_badge: true,
+            dock_apps: vec![],
+            dock_center: true,
+            dock_anchor: String::new(),
+            dock_speed: 1,
+            dock_mode: 1,
+            dock_record: true,
+            dock_zoom: 2,
+            dock_size: 32,
+            glass_style: 1,
+            glass_opacity: 70,
+            bar_metrics: 127,
+            island_columns: 5,
+            island_speed: 100,
+            island_curve: 1,
+            discord_keys: false,
+            events: true,
+            hardware: true,
+            island_notifications: false,
+            reactive: false,
+            graphs: true,
+            traffic: true,
+            capture: true,
+            print: true,
+            auto_copy: true,
+            auto_save: false,
+            spotlight: false,
+            clipboard_days: 0,
+            skip_vaults: true,
+            tint: 0,
+            position: 1,
+            fps: 30,
+            density: 100,
+            speed: 100,
+            shooting: false,
+            lines: false,
+            offset: 14,
+        }
     }
 }
 
@@ -286,15 +377,15 @@ pub struct General {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Look {
-    pub component:[String;4],
+    pub component: [String; 4],
     pub theme: Theme,
     pub glass: Glass,
     /// 0.3 (clear) – 0.95 (nearly solid).
     pub tint: f32,
-    pub corner:u8,
-    pub shade:u8,
-    pub border:u8,
-    pub blur:u8,
+    pub corner: u8,
+    pub shade: u8,
+    pub border: u8,
+    pub blur: u8,
     /// `#rrggbb`; empty follows the wallpaper.
     pub accent: String,
     pub accent_opacity: f32,
@@ -465,10 +556,14 @@ impl Default for General {
 impl Default for Look {
     fn default() -> Self {
         Self {
-            component:Default::default(),theme: Theme::Auto,
+            component: Default::default(),
+            theme: Theme::Auto,
             glass: Glass::Live,
             tint: 0.62,
-            corner:1,shade:1,border:1,blur:1,
+            corner: 1,
+            shade: 1,
+            border: 1,
+            blur: 1,
             accent: String::new(),
             accent_opacity: 1.0,
             font: String::new(),
@@ -606,22 +701,26 @@ impl Config {
     }
     pub fn repair(&mut self) {
         let suite = &mut self.suite;
-        suite.dock_apps.retain(|id|!id.trim().is_empty());
-        suite.dock_size=suite.dock_size.clamp(24,38);
-        suite.glass_opacity=suite.glass_opacity.clamp(35,95);
-        suite.island_columns=suite.island_columns.clamp(3,5);
-        suite.island_curve=suite.island_curve.min(2);
-        suite.island_speed=suite.island_speed.clamp(40,200);
-        self.look.blur=self.look.blur.min(2);
-        self.look.shade=self.look.shade.min(2);
-        self.look.border=self.look.border.min(2);
+        suite.dock_apps.retain(|id| !id.trim().is_empty());
+        suite.dock_size = suite.dock_size.clamp(24, 38);
+        suite.glass_opacity = suite.glass_opacity.clamp(35, 95);
+        suite.island_columns = suite.island_columns.clamp(3, 5);
+        suite.island_curve = suite.island_curve.min(2);
+        suite.island_speed = suite.island_speed.clamp(40, 200);
+        self.look.blur = self.look.blur.min(2);
+        self.look.shade = self.look.shade.min(2);
+        self.look.border = self.look.border.min(2);
         suite.quality = suite.quality.min(3);
         suite.tempo = suite.tempo.clamp(50, 200);
-        if !matches!(suite.video_height,720|1080|1440){suite.video_height=1080;}
-        if !matches!(suite.video_fps,30|60){suite.video_fps=60;}
-        suite.rewind_seconds=suite.rewind_seconds.clamp(5,300);
-        suite.video_mbps=suite.video_mbps.clamp(4,50);
-        suite.clip_seconds=suite.clip_seconds.clamp(1,300);
+        if !matches!(suite.video_height, 720 | 1080 | 1440) {
+            suite.video_height = 1080;
+        }
+        if !matches!(suite.video_fps, 30 | 60) {
+            suite.video_fps = 60;
+        }
+        suite.rewind_seconds = suite.rewind_seconds.clamp(5, 300);
+        suite.video_mbps = suite.video_mbps.clamp(4, 50);
+        suite.clip_seconds = suite.clip_seconds.clamp(1, 300);
         suite.background_fps = suite.background_fps.clamp(15, 60);
         suite.fps = suite.fps.clamp(15, 120);
         // A language this version does not have, from a newer one or a typo, follows the system.
@@ -638,8 +737,12 @@ impl Config {
         self.look.accent_opacity = if self.look.accent_opacity.is_finite() { self.look.accent_opacity.clamp(0., 1.) } else { 1. };
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
         self.bar.wisp_monitor = self.bar.wisp_monitor.min(3);
-        if !matches!(self.bar.wisp_interval, 1|2|5) { self.bar.wisp_interval = 2; }
-        if !matches!(self.bar.wisp_alert, 80|90|95) { self.bar.wisp_alert = 0; }
+        if !matches!(self.bar.wisp_interval, 1 | 2 | 5) {
+            self.bar.wisp_interval = 2;
+        }
+        if !matches!(self.bar.wisp_alert, 80 | 90 | 95) {
+            self.bar.wisp_alert = 0;
+        }
         self.bar.height = if self.bar.height.is_finite() { self.bar.height.round().clamp(34.0, 64.0) } else { 40.0 };
         self.bar.icon_size = if self.bar.icon_size.is_finite() { self.bar.icon_size.clamp(Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX).round() } else { 26.0 };
         if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
@@ -672,7 +775,7 @@ mod tests {
         c.suite.island = false;
         c.suite.fps = 60;
         c.suite.auto_copy = false;
-        assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()).suite,c.suite);
+        assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()).suite, c.suite);
     }
     #[test]
     fn custom_bar_defaults_limits_and_persistence() {

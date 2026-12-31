@@ -5,10 +5,10 @@ use smooth_platform::{
 };
 use std::path::{Path, PathBuf};
 use windows::{
+    core::*,
     Data::Pdf::*,
     Storage::{StorageFile, Streams::*},
     Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::*},
-    core::*,
 };
 pub fn palette(mut p: smooth_core::color::Palette, hex: &str) -> smooth_core::color::Palette {
     use smooth_core::color::Color;

@@ -9,42 +9,42 @@ mod input;
 mod install;
 mod jobs;
 mod layout;
+mod live;
 mod overlay;
+mod photos;
 mod pick;
+mod pillar;
+mod remote;
 mod render;
 mod search;
-mod state;
 mod stars;
-mod suite;
-mod remote;
-mod live;
+mod state;
 mod storage;
-mod pillar;
 mod studio;
+mod suite;
 mod video;
-mod photos;
 // The two tests create and tear down process-wide Windows graphics/media services.
 // Keep their lifetimes separate while the rest of the suite runs in parallel.
 #[cfg(test)]
-static WINDOWS_GRAPHICS_TEST:std::sync::Mutex<()>=std::sync::Mutex::new(());
-mod desktools;
-mod health;
-mod tools;
-mod toolicons;
-mod dock;
-mod wisp;
+static WINDOWS_GRAPHICS_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 mod canvas;
-mod extras;
-mod parcel;
 mod compressor;
+mod desktools;
+mod dock;
+mod extras;
+mod health;
+mod parcel;
 mod runbox;
 mod surface;
 mod take;
+mod toolicons;
+mod tools;
 mod ui;
 mod uia;
 mod update;
 mod views;
 mod win;
+mod wisp;
 
 use smooth_platform::{taskbar, util};
 use std::time::{Duration, Instant};
@@ -87,7 +87,9 @@ fn main() {
         "--stars-preview" => stars::preview(),
         "--island-preview" => suite::preview(),
         "--winrust-license" => println!("{}", include_str!("../../../third-party/winrust/LICENSE-MIT")),
-        "--pillar-license" => { println!("{}", pillar::LICENSE); },
+        "--pillar-license" => {
+            println!("{}", pillar::LICENSE);
+        }
         "--capture" => studio::standalone(),
         "--render" => {
             if let Err(e) = render::run(&args[1..]) {
@@ -124,8 +126,7 @@ fn run(trial: bool) {
             let original = std::path::PathBuf::from(base).join("Smooth");
             unsafe {
                 if FindWindowW(w!("SmoothShellHost"), &HSTRING::from(original.as_os_str())).is_ok() {
-                    MessageBoxW(None, w!("Smooth is already running. Right-click the existing bar, choose Quit, then open Smooth Stars again."),
-                        w!("Smooth Stars"), MB_OK | MB_ICONINFORMATION);
+                    MessageBoxW(None, w!("Smooth is already running. Right-click the existing bar, choose Quit, then open Smooth Stars again."), w!("Smooth Stars"), MB_OK | MB_ICONINFORMATION);
                     return;
                 }
             }
@@ -153,7 +154,9 @@ fn run(trial: bool) {
         let _ = std::fs::write(util::data_dir().join("crash.txt"), text);
         before(p);
     }));
-    if !trial && !how.hands_off { rust_settings::start_filter(); }
+    if !trial && !how.hands_off {
+        rust_settings::start_filter();
+    }
     let result = std::panic::catch_unwind(|| app::start(how));
     rust_settings::stop_filter();
     match result {

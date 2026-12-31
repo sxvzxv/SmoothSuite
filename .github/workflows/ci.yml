@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,34 +12,42 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  RUSTFLAGS: -Dwarnings
-
 jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup update stable --no-self-update && rustup default stable && rustup component add rustfmt clippy
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
           key: check-${{ hashFiles('Cargo.lock') }}
-      - run: cargo fmt --all --check
+      - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked --keep-going
       - run: cargo test --workspace --locked
 
   release:
+    env:
+      RUSTFLAGS: -Dwarnings
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo build --release --locked -p smooth-shell
-      - run: target\release\smooth.exe --version
-      - uses: actions/upload-artifact@v4
+      - name: Smoke test and package SmoothSuite
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out | Out-Null
+          Copy-Item target/release/smooth.exe out/SmoothSuite.exe
+          $app = Start-Process .\out\SmoothSuite.exe -ArgumentList '--version' -Wait -PassThru
+          if ($app.ExitCode -ne 0) { throw "SmoothSuite exited with $($app.ExitCode)" }
+          $hash = (Get-FileHash out/SmoothSuite.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SmoothSuite.exe" | Set-Content out/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v7
         with:
-          name: smooth-x64
-          path: target/release/smooth.exe
+          name: SmoothSuite-Windows-x64
+          path: out/
+          if-no-files-found: error

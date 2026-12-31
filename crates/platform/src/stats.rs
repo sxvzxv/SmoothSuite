@@ -95,15 +95,24 @@ impl Sampler {
         unsafe {
             let process = GetCurrentProcess();
             let _ = GetProcessMemoryInfo(process, &mut memory as *mut _ as _, size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32);
-            let (mut a,mut b,mut k,mut u)=Default::default();
-            if GetProcessTimes(process,&mut a,&mut b,&mut k,&mut u).is_ok() {
-                let now=ft(k)+ft(u);
-                if let Some(before)=self.suite_ticks.replace(now) {
-                    suite_cpu=(now.saturating_sub(before) as f32 / dt.max(1) as f32).min(1.);
+            let (mut a, mut b, mut k, mut u) = Default::default();
+            if GetProcessTimes(process, &mut a, &mut b, &mut k, &mut u).is_ok() {
+                let now = ft(k) + ft(u);
+                if let Some(before) = self.suite_ticks.replace(now) {
+                    suite_cpu = (now.saturating_sub(before) as f32 / dt.max(1) as f32).min(1.);
                 }
             }
         }
-        Stats { suite_cpu, suite_memory: memory.WorkingSetSize, cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 }, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks: list, down, up }
+        Stats {
+            suite_cpu,
+            suite_memory: memory.WorkingSetSize,
+            cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 },
+            mem_used: m.ullTotalPhys - m.ullAvailPhys,
+            mem_total: m.ullTotalPhys,
+            disks: list,
+            down,
+            up,
+        }
     }
 
     /// Partitions of one drive share its activity, as in Task Manager.

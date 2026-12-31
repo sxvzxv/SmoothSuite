@@ -29,7 +29,7 @@ pub struct Session {
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Sound {
     pub balance: Option<i32>,
-    pub mic: Option<(i32,bool,i32)>,
+    pub mic: Option<(i32, bool, i32)>,
     pub volume: f32,
     pub muted: bool,
     /// Id of the output in use; empty when there is none.
@@ -40,7 +40,8 @@ pub struct Sound {
 #[derive(Clone, Debug)]
 pub enum Cmd {
     Balance(i32),
-    MicStep(i32), MicMute,
+    MicStep(i32),
+    MicMute,
     Refresh,
     Volume(f32),
     /// Change by hundredths.
@@ -259,12 +260,12 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
             }
             if let Some((d, v, _)) = &open {
                 match &next {
-                    Cmd::Balance(p) if v.GetChannelCount().ok()==Some(2)=>{
-                        if let (Ok(l),Ok(r))=(v.GetChannelVolumeLevelScalar(0),v.GetChannelVolumeLevelScalar(1)){
-                            let top=l.max(r);
-                            let position=(*p).clamp(-100,100) as f32/100.;
-                            let _=v.SetChannelVolumeLevelScalar(0,top*(1.-position.max(0.)),std::ptr::null());
-                            let _=v.SetChannelVolumeLevelScalar(1,top*(1.+position.min(0.)),std::ptr::null());
+                    Cmd::Balance(p) if v.GetChannelCount().ok() == Some(2) => {
+                        if let (Ok(l), Ok(r)) = (v.GetChannelVolumeLevelScalar(0), v.GetChannelVolumeLevelScalar(1)) {
+                            let top = l.max(r);
+                            let position = (*p).clamp(-100, 100) as f32 / 100.;
+                            let _ = v.SetChannelVolumeLevelScalar(0, top * (1. - position.max(0.)), std::ptr::null());
+                            let _ = v.SetChannelVolumeLevelScalar(1, top * (1. + position.min(0.)), std::ptr::null());
                         }
                     }
                     Cmd::Volume(x) => {
@@ -315,24 +316,28 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                     now.sessions = sessions(d);
                 }
             }
-            if watch || matches!(next,Cmd::MicStep(_)|Cmd::MicMute){
-                if let Ok(mic)=e.GetDefaultAudioEndpoint(eCapture,eMultimedia){
-                    if let Ok(vol)=mic.Activate::<IAudioEndpointVolume>(CLSCTX_ALL,None){
-                        if let (Ok(value),Ok(mute))=(vol.GetMasterVolumeLevelScalar(),vol.GetMute()){
-                            match next{
-                                Cmd::MicStep(delta)=>{let _=vol.SetMasterVolumeLevelScalar((value+delta as f32/100.).clamp(0.,1.),std::ptr::null());}
-                                Cmd::MicMute=>{let _=vol.SetMute(!mute.as_bool(),std::ptr::null());}
-                                _=>{}
+            if watch || matches!(next, Cmd::MicStep(_) | Cmd::MicMute) {
+                if let Ok(mic) = e.GetDefaultAudioEndpoint(eCapture, eMultimedia) {
+                    if let Ok(vol) = mic.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) {
+                        if let (Ok(value), Ok(mute)) = (vol.GetMasterVolumeLevelScalar(), vol.GetMute()) {
+                            match next {
+                                Cmd::MicStep(delta) => {
+                                    let _ = vol.SetMasterVolumeLevelScalar((value + delta as f32 / 100.).clamp(0., 1.), std::ptr::null());
+                                }
+                                Cmd::MicMute => {
+                                    let _ = vol.SetMute(!mute.as_bool(), std::ptr::null());
+                                }
+                                _ => {}
                             }
-                            let peak=mic.Activate::<IAudioMeterInformation>(CLSCTX_ALL,None).and_then(|m|m.GetPeakValue()).unwrap_or_default();
-                            now.mic=Some(((value*100.).round() as i32,mute.as_bool(),(100.*peak) as i32));
+                            let peak = mic.Activate::<IAudioMeterInformation>(CLSCTX_ALL, None).and_then(|m| m.GetPeakValue()).unwrap_or_default();
+                            now.mic = Some(((value * 100.).round() as i32, mute.as_bool(), (100. * peak) as i32));
                         }
                     }
                 }
-                if let Some((_,v,_))=&open{
-                    if v.GetChannelCount().ok()==Some(2){
-                        if let (Ok(l),Ok(r))=(v.GetChannelVolumeLevelScalar(0),v.GetChannelVolumeLevelScalar(1)){
-                            now.balance=Some(((r-l)*100./l.max(r).max(0.001)).round() as i32);
+                if let Some((_, v, _)) = &open {
+                    if v.GetChannelCount().ok() == Some(2) {
+                        if let (Ok(l), Ok(r)) = (v.GetChannelVolumeLevelScalar(0), v.GetChannelVolumeLevelScalar(1)) {
+                            now.balance = Some(((r - l) * 100. / l.max(r).max(0.001)).round() as i32);
                         }
                     }
                 }
@@ -414,11 +419,15 @@ fn output_of(e: &IMMDeviceEnumerator, app: &str) -> Result<IMMDevice> {
         Ok(best.1)
     }
 }
-pub fn discord_peak()->f32{
-    unsafe{
-        let Ok(device)=enumerator().and_then(|e|e.GetDefaultAudioEndpoint(eRender,eMultimedia))else{return 0.};
-        controls(&device).unwrap_or_default().into_iter().filter(|(_,_,p)|p.to_lowercase().ends_with("\\discord.exe"))
-            .filter_map(|(c,_,_)|c.cast::<IAudioMeterInformation>().and_then(|m|m.GetPeakValue()).ok()).fold(0.,f32::max)
+pub fn discord_peak() -> f32 {
+    unsafe {
+        let Ok(device) = enumerator().and_then(|e| e.GetDefaultAudioEndpoint(eRender, eMultimedia)) else { return 0. };
+        controls(&device)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, _, p)| p.to_lowercase().ends_with("\\discord.exe"))
+            .filter_map(|(c, _, _)| c.cast::<IAudioMeterInformation>().and_then(|m| m.GetPeakValue()).ok())
+            .fold(0., f32::max)
     }
 }
 fn peak(d: &IMMDevice) -> f32 {

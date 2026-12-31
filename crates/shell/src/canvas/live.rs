@@ -181,7 +181,11 @@ impl Round {
             tile(dc, 18 + self.paddle - 24, 221, 48, 7, 4, MINT);
         }
         let hint = if self.ended {
-            if self.body.len() == 195 { "Perfect! Click to replay" } else { "Game over · Click to retry" }
+            if self.body.len() == 195 {
+                "Perfect! Click to replay"
+            } else {
+                "Game over · Click to retry"
+            }
         } else if !self.active {
             if self.ticks > 0 {
                 "Paused · Click to resume"

@@ -101,12 +101,12 @@ pub fn topics(w: &What) -> u32 {
         What::Windows(_) => APPS | ICONS | PLAYERS | MEDIA,
         What::Carried(_) => APPS | ICONS,
         What::Menu(_) => VIEW,
-        What::Tip(t) if t==bar::MONITOR_TIP => STATS,
+        What::Tip(t) if t == bar::MONITOR_TIP => STATS,
         What::Tip(_) => 0,
-        What::Settings(Page::Timeline | Page::Library | Page::Snap)=>VIEW|EDIT|ICONS|APPS|SEARCH|LISTS,
-        What::Settings(Page::Radar | Page::Clean)=>VIEW|EDIT|ICONS|STATS,
+        What::Settings(Page::Timeline | Page::Library | Page::Snap) => VIEW | EDIT | ICONS | APPS | SEARCH | LISTS,
+        What::Settings(Page::Radar | Page::Clean) => VIEW | EDIT | ICONS | STATS,
         What::Settings(Page::Audio) => VIEW | EDIT | ICONS | SOUND,
-        What::Settings(Page::Uninstaller|Page::Dock)=>VIEW|EDIT|APPS|ICONS,
+        What::Settings(Page::Uninstaller | Page::Dock) => VIEW | EDIT | APPS | ICONS,
         What::Settings(Page::General | Page::Performance | Page::Transfers | Page::Tuning) => VIEW | EDIT | ICONS | UPDATE | STATS,
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE,
     }
@@ -159,7 +159,7 @@ pub fn key(st: &State, w: &What) -> Key {
         What::Start => (format!("start{}", st.draft(Field::Search).is_empty()), String::new()),
         What::Update => (format!("update{:?}", std::mem::discriminant(&st.update.stage)), String::new()),
         What::Settings(Page::Accent) => ("accent-picker".into(), String::new()),
-        What::Settings(Page::Find)=>("settings".into(),format!("Find {}",st.draft(Field::FindSettings))),
+        What::Settings(Page::Find) => ("settings".into(), format!("Find {}", st.draft(Field::FindSettings))),
         What::Settings(p) => ("settings".into(), format!("{p:?}")),
         w => (format!("{w:?}"), String::new()),
     };
@@ -182,7 +182,7 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, w: &What) -> (f32, f32) {
         What::Widget(_) | What::Weather | What::Windows(_) => widgets::size(st, ctx, w),
         What::Carried(_) => widgets::PREVIEW,
         What::Menu(m) => menu::size(st, sh, ctx, m),
-        What::Tip(t) if t==bar::MONITOR_TIP => (220.,81.),
+        What::Tip(t) if t == bar::MONITOR_TIP => (220., 81.),
         What::Tip(t) => (sh.measure(t, 12.5, 400, None).0.min(420.0).ceil() + 22.0 + if swatch(t).is_some() { 22.0 } else { 0.0 }, 30.0),
         What::Settings(Page::Accent) => (560.0f32.min(ctx.w - 24.0), 396.0f32.min(ctx.h - 30.0)),
         What::Settings(_) => (settings::W.min(ctx.w - 24.0), settings::H.min(ctx.h - 90.0)),
@@ -225,7 +225,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
         What::Quick(q) => quick::draw(ui, *q),
         What::Widget(_) | What::Weather | What::Windows(_) | What::Carried(_) => widgets::draw(ui, w),
         What::Menu(m) => menu::draw(ui, m),
-        What::Tip(t) if t==bar::MONITOR_TIP => bar::monitor_tip(ui),
+        What::Tip(t) if t == bar::MONITOR_TIP => bar::monitor_tip(ui),
         What::Tip(t) => {
             let mut a = ui.p.area();
             if let Some(c) = swatch(t) {

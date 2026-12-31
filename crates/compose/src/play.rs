@@ -64,7 +64,9 @@ impl Carrier {
 pub fn flash(v: &Visual, active: bool) -> Result<()> {
     v.StopAnimation(h!("Opacity"))?;
     v.SetOpacity(1.0)?;
-    if !active { return Ok(()); }
+    if !active {
+        return Ok(());
+    }
     let a = v.Compositor()?.CreateScalarKeyFrameAnimation()?;
     for i in 0..=6 {
         a.InsertKeyFrame(i as f32 / 6.0, if i % 2 == 0 { 1.0 } else { 0.38 })?;
