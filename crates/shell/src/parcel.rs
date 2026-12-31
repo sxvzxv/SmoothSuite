@@ -290,7 +290,8 @@ fn file_over_tls() {
     let (tls, cert) = crate::remote::certificate(ip).unwrap();
     let mut roots = rustls::RootCertStore::empty();
     roots.add(cert.clone()).unwrap();
-    let client = Arc::new(rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth());
+    let client =
+        Arc::new(rustls::ClientConfig::builder_with_provider(crate::remote::tls_provider()).with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth());
     let lan = TcpListener::bind((ip, 0)).unwrap();
     let addr = lan.local_addr().unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
@@ -339,7 +340,8 @@ fn phone_upload_is_acknowledged_before_pc_approval() {
     let (tls, cert) = crate::remote::certificate(ip).unwrap();
     let mut roots = rustls::RootCertStore::empty();
     roots.add(cert.clone()).unwrap();
-    let client = Arc::new(rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth());
+    let client =
+        Arc::new(rustls::ClientConfig::builder_with_provider(crate::remote::tls_provider()).with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth());
     let lan = TcpListener::bind((ip, 0)).unwrap();
     let addr = lan.local_addr().unwrap();
     let (link_tx, link_rx) = mpsc::channel();

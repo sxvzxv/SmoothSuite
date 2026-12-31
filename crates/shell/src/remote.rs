@@ -66,10 +66,16 @@ fn serve() -> Res<()> {
     let (tls, _) = certificate(ip)?;
     run(local, lan, tls)
 }
+#[expect(deprecated, reason = "Keep the existing ring backend on Windows GNU and MSVC. It lacks post-quantum key exchange.")]
+pub(crate) fn tls_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
+
 pub(crate) fn certificate(ip: Ipv4Addr) -> Res<(Arc<rustls::ServerConfig>, rustls::pki_types::CertificateDer<'static>)> {
     let cert = rcgen::generate_simple_self_signed(vec![ip.to_string()])?;
     let key = rustls::pki_types::PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
-    let tls = Arc::new(rustls::ServerConfig::builder().with_no_client_auth().with_single_cert(vec![cert.cert.der().clone()], key.into())?);
+    let tls =
+        Arc::new(rustls::ServerConfig::builder_with_provider(tls_provider()).with_safe_default_protocol_versions()?.with_no_client_auth().with_single_cert(vec![cert.cert.der().clone()], key.into())?);
     Ok((tls, cert.cert.der().clone()))
 }
 fn run(local: TcpListener, lan: TcpListener, tls: Arc<rustls::ServerConfig>) -> Res<()> {
