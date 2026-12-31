@@ -93,6 +93,14 @@ struct Wlan {
 }
 impl Wlan {
     fn open() -> Option<Wlan> {
+        #[cfg(target_env = "msvc")]
+        {
+            use windows::Win32::System::LibraryLoader::{LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
+            static WLAN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+            if !WLAN.get_or_init(|| unsafe { LoadLibraryExW(windows::core::w!("wlanapi.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).is_ok() }) {
+                return None;
+            }
+        }
         unsafe {
             let (mut v, mut h) = (0, HANDLE::default());
             if WlanOpenHandle(2, None, &mut v, &mut h) != 0 {
